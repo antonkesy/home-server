@@ -1,5 +1,29 @@
 { pkgs, ... }:
 
+let
+  # what matter-server runs for a device firmware update (the update entities in
+  # home assistant): it serves the image to the device and is looked up on PATH
+  # by name. nixpkgs has none, so this is the prebuilt binary upstream's docker
+  # image downloads (same release as python-matter-server's Dockerfile)
+  otaProvider = pkgs.stdenv.mkDerivation rec {
+    pname = "chip-ota-provider-app";
+    version = "2025.9.0";
+    src = pkgs.fetchurl {
+      url = "https://github.com/home-assistant-libs/matter-linux-ota-provider/releases/download/${version}/chip-ota-provider-app-x86-64";
+      hash = "sha256-RVDfevZSnkYgRj0cASf4MOwkBMgXrUxjQ7KeMs7AFE4=";
+    };
+    dontUnpack = true;
+    nativeBuildInputs = [ pkgs.autoPatchelfHook ];
+    buildInputs = [
+      pkgs.libnl
+      pkgs.stdenv.cc.cc.lib
+    ];
+    installPhase = ''
+      install -Dm755 $src $out/bin/chip-ota-provider-app
+    '';
+    meta.mainProgram = "chip-ota-provider-app";
+  };
+in
 {
   # the matter controller home assistant's matter integration talks to, at
   # ws://localhost:5580/ws (the url the integration suggests). the websocket
@@ -16,6 +40,10 @@
       patches = (old.patches or [ ]) ++ [ ./matter-skip-bad-paa-cert.patch ];
     });
   };
+
+  # without it an update fails with "No such file or directory:
+  # 'chip-ota-provider-app'"
+  systemd.services.matter-server.path = [ otaProvider ];
 
   # discovery and the devices' own traffic, over ipv6 on the LAN. the NixOS
   # firewall drops inbound multicast, so mDNS answers need 5353 open; 5540 is
