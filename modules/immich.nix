@@ -66,6 +66,14 @@ in
       # out of midnight, into the window the library scan wakes the disks for
       nightlyTasks.startTime = icfg.nightlyAt;
 
+      # the largest face model immich ships (default: buffalo_l). embeddings
+      # from different models don't mix: after a change, Jobs > Face
+      # Detection > Reset re-detects and re-clusters everything
+      machineLearning.facialRecognition.modelName = "antelopev2";
+      # the top PP-OCRv6 tier, one multilingual model (default:
+      # PP-OCRv5_mobile). OCR > All re-reads the library with it
+      machineLearning.ocr.modelName = "PP-OCRv6_medium";
+
       ffmpeg = {
         accel = "qsv";
         accelDecode = true;
