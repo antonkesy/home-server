@@ -11,7 +11,8 @@
       "wheel"
       settings.group
     ];
-    # add a key, verify login, then PasswordAuthentication = false in ssh.nix
-    openssh.authorizedKeys.keys = [ ];
+    # `just ssh-key` adds one from a workstation; verify login, then
+    # PasswordAuthentication = false in ssh.nix
+    openssh.authorizedKeys.keyFiles = [ ../authorized_keys ];
   };
 }

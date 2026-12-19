@@ -48,6 +48,30 @@ rollback:
 status:
     sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service immich-server.service immich-setup.service tailscaled.service wpa_supplicant.service podman-pihole.service podman-musicgrabber.service podman-bookorbit.service bookorbit-setup.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
+# Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
+ssh-key:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{ justfile_directory() }}"
+    host=$(nix eval --raw --file "{{ settings }}" hostName)
+    key=~/.ssh/$host
+    [ -f "$key" ] || ssh-keygen -t ed25519 -f "$key" -C "$(id -un)@$(uname -n)"
+    # by name only; the global agent keys alone would use up MaxAuthTries
+    if ! grep -qE "^Host +$host\$" ~/.ssh/config 2>/dev/null; then
+      printf '\nHost %s\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/%s\n  IdentitiesOnly yes\n' \
+        "$host" "$(nix eval --raw --file "{{ settings }}" lan.address)" "$(nix eval --file "{{ settings }}" ports.ssh)" \
+        "$(nix eval --raw --file "{{ settings }}" user)" "$host" >> ~/.ssh/config
+      chmod 600 ~/.ssh/config
+    fi
+    # modules/users.nix reads it; the flake only sees tracked files
+    pub=$(cat "$key.pub")
+    grep -qxF "$pub" authorized_keys || echo "$pub" >> authorized_keys
+    git add authorized_keys
+    # into ~/.ssh/authorized_keys on lab, so it works before the next rebuild
+    ssh-copy-id -i "$key.pub" "$host"
+    ssh -o BatchMode=yes "$host" true
+    echo "key login works; commit authorized_keys and rebuild, then PasswordAuthentication = false in modules/ssh.nix"
+
 # Join the tailnet (opens a login URL); re-run after a restore
 tailscale-up:
     sudo tailscale up
