@@ -51,7 +51,8 @@ in
     # upstream's defaults, plus matter (modules/matter.nix), the thread border
     # router and thread's own panel (modules/thread.nix), roborock (the
     # vacuum, through the roborock cloud account), upnp (the router, found by
-    # ssdp; without it the discovery fails on a missing module), and zha. an
+    # ssdp; without it the discovery fails on a missing module), govee_ble and
+    # ibeacon (bluetooth devices nearby, the same failure), and zha. an
     # integration added in the ui only loads when its component is built in;
     # without it the config flow fails with "invalid handler specified".
     # zha also gets the unit access to the serial ports (the sonoff dongle in
@@ -60,6 +61,8 @@ in
       "default_config"
       "met"
       "esphome"
+      "govee_ble"
+      "ibeacon"
       "matter"
       "otbr"
       "roborock"
