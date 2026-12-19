@@ -1,1 +1,2 @@
 # public keys that log in as settings.user; `just ssh-key` adds one
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE5XdJVGgNIY2VA8qWr9KN5/uW+5uwrXQhLHyD3deu2T ak@ak
