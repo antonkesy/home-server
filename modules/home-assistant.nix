@@ -72,12 +72,22 @@ in
       # celsius, and km, kg, l with it; read on every start, over what the ui
       # set. a temperature_unit of its own is no longer read
       homeassistant.unit_system = "metric";
+      # the ui editors save to these files and reload from them; without the
+      # includes a new automation, script or scene never loads and the editor
+      # times out waiting for it
+      automation = "!include automations.yaml";
+      script = "!include scripts.yaml";
+      scene = "!include scenes.yaml";
     };
   };
 
   systemd.services.home-assistant = {
     preStart = ''
       install -D -m 600 ${httpStore} "${cfg.configDir}/.storage/http"
+      # a missing include fails the whole config; created empty, as on onboarding
+      cd "${cfg.configDir}"
+      [ -e automations.yaml ] || echo '[]' > automations.yaml
+      touch scripts.yaml scenes.yaml
     '';
     # the store is only read at start; a reload would keep the old one
     restartTriggers = [ httpStore ];
