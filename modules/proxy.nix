@@ -59,6 +59,10 @@ in
       dnsProvider = "hostinger";
       environmentFile = tokenFile;
       group = config.services.nginx.group;
+      # lego waits until every resolver in resolv.conf sees the record, and the
+      # one the router's dhcp adds there never answers for lab; one public
+      # resolver instead
+      dnsResolver = "${builtins.head settings.upstreamDns}:53";
     };
   };
 
