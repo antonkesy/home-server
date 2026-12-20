@@ -1,0 +1,121 @@
+# Smart home
+
+Home Assistant (`modules/home-assistant.nix`) is the hub: Matter and Thread
+devices through matter-server and the border router, Zigbee through ZHA on
+its own dongle, Bluetooth sensors nearby, and the Roborock through its cloud
+account.
+
+## The dashboard
+
+The page Home Assistant opens on, _Overview_ in the sidebar, is declared in
+`modules/home-assistant-dashboard.nix`, so it is read-only in the UI; change
+it there and `just switch`. It is a sections dashboard by room, built only
+from cards Home Assistant ships:
+
+- **Home**: a greeting with the weather and what is on or open, the forecast,
+  one section per room (lights, plugs, doors and windows, the radiator,
+  temperature and humidity), Stephan the vacuum with its map, 24-hour
+  climate graphs, energy per day, the shopping list and the router. Badges
+  along the top only appear when something needs a look - a door or window
+  open, the vacuum off its dock or stuck, the internet down - and a _Batteries
+  low_ card only below 20 %.
+- **Maintenance**: every battery, the vacuum's brushes and filters and its
+  dock, pending firmware updates, backups, the automations.
+
+It is the default for everyone who has not picked another dashboard in their
+profile; the module writes that into `.storage/frontend.system_data` on every
+start. Entities are listed by id at the top of the module: a device paired
+again gets a new id (`_2`), and its card says _entity not available_ until the
+id there is updated.
+
+## Matter
+
+Matter (`modules/matter.nix`). `matter-server` is the controller; Home
+Assistant reaches it at `ws://localhost:5580/ws`, which has no login and so
+is not open in the firewall. Once, in Home Assistant: _Settings > Devices &
+services > Add integration > Matter_, keep the suggested URL. Pair devices
+with _Add device_ in the Companion app (not the browser): it uses the
+phone's Bluetooth to commission them onto the Wi-Fi. Matter runs
+over IPv6 and finds devices by mDNS, hence UDP 5353 and 5540. Thread
+devices go through the border router below.
+
+## Thread
+
+Thread (`modules/thread.nix`). `otbr-agent` is the border router, on
+the Sonoff Dongle Plus MG24 (`thread.radio`, by its `/dev/serial/by-id/`
+path, since the Zigbee dongle has the same USB id). It forms the Thread
+network on `wpan0` and advertises the routes to it on `wlo1`
+(`thread.backbone`), so matter-server reaches a Thread device like a Wi-Fi
+one. With no IPv6 from the router, the border router advertises a prefix
+of its own for the LAN; `thread-onlink-route` gives lab the route back to
+it, without which phones cannot reach the mesh and Android hangs at
+_checking connectivity to Thread network_. The dongle has to run
+OpenThread RCP firmware, at the baud rate and flow control in
+`thread.baudRate` and `thread.flowControl`. Its REST API
+at `http://127.0.0.1:8081` has no login and stays local. The network and
+its key live in `/var/lib/thread`, which is in the backup. Flashing the
+dongle and the setup in Home Assistant are [below](#thread-devices).
+
+## Zigbee
+
+Zigbee goes through ZHA, built into Home Assistant, on the Sonoff
+ZBDongle-P (`check-usb`). Once: _Settings > Devices & services > Add
+integration > Zigbee Home Automation_, and pick the dongle by its
+`/dev/serial/by-id/` path. Bosch devices only join with their install code:
+_Add device > Add via QR code_. The Bosch radiator thermostat [+M] defaults
+to Matter; after a factory reset, hold its button 3 s until it shows "Z",
+and build the code from its label as
+`RB01SG0D83101826480080000000000000000000<IEEE address>DLK<install code>`.
+
+## Thread devices
+
+A Matter device that speaks Thread instead of Wi-Fi reaches lab through the
+border router on the Sonoff Dongle Plus MG24 ([above](#thread)). The
+dongle ships with Zigbee firmware (`just thread-radio` reports `EZSP`), and
+the border router fails to start on it with
+`Init() at spinel_driver.cpp:87: Failure`. Once, on lab:
+
+1. Fetch Sonoff's OpenThread RCP build for the dongle, `dongle-pmg24` /
+   `openthread_rcp` in the
+   [list their web flasher reads](https://raw.githubusercontent.com/SONOFF-Technologies/sonoff-dongle-series-open-source-firmware/refs/heads/main/firmwares.json),
+   which also has each file's sha256. The stable one, 2.7.2.0:
+
+   ```sh
+   curl -fLo /tmp/ot-rcp.gbl https://raw.githubusercontent.com/SONOFF-Technologies/sonoff-dongle-series-open-source-firmware/main/firmwares/nerivec/sonoff_dongle-pmg24_openthread_rcp_2.7.2.0_GitHub-fb0446f53_460800_sw_flow.gbl
+   echo "a3cf53efb565b1492a1d9062a18ff3c4c0200941f79c7bfa3211f10e756d4ade  /tmp/ot-rcp.gbl" | sha256sum -c
+   ```
+
+2. `just thread-radio /tmp/ot-rcp.gbl` flashes it and probes again; the last
+   line reads `Detected ApplicationType.SPINEL ... at 460800 baudrate`. The
+   bootloader stays, so a failed flash can simply be repeated. The rate and
+   the flow control are also in the file name (`460800_sw_flow`), and have
+   to match `thread.baudRate` and `thread.flowControl` (`sw_flow`: off);
+   with hardware flow control on, the agent fails the same way as on the
+   Zigbee firmware.
+3. If `settings.nix` changed for it, `just install`; otherwise
+   `sudo systemctl restart otbr-agent`. The Thread card on
+   [https://lab.antonkesy.de](https://lab.antonkesy.de) then answers, with
+   "disabled; no network formed yet" until the next step.
+4. Home Assistant: _Settings > Devices & services > Add integration > Open
+   Thread Border Router_, URL `http://127.0.0.1:8081` (or accept it where it
+   is already discovered). It forms the network; the card turns to "leader
+   of the network".
+5. _Settings > Devices & services > Thread_: make that network the
+   preferred one (⋮ > _Set as preferred network_ if it is under _Other
+   networks_), so Matter commissions onto it. Home Assistant only does this
+   itself when it hears the border router over mDNS while storing the
+   network, and tries once.
+6. In the Companion app, _Settings > Companion app > Troubleshooting > Sync
+   Thread credentials_; it answers _Added network from Home Assistant to
+   this device_. The phone hands the network to a device it pairs. Not
+   _Send credentials to Home Assistant_ on the Thread page, which goes the
+   other way and, with nothing on the phone, says _You don't have any
+   credentials to import_. Without the credentials, Android stops pairing
+   with "no router" or "check device instructions", and the device never
+   shows up in `sudo ot-ctl child table`.
+
+A Thread device then pairs like any Matter device, with _Settings > Devices
+& services > Devices > Add device > Add Matter device_ in the Companion app,
+not Android's own Matter scanner or Google Home, which want a Google border
+router. The Bosch radiator thermostat [+M] pairs this way out of a factory
+reset ([Zigbee](#zigbee) for its Zigbee mode).

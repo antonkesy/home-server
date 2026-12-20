@@ -1,0 +1,130 @@
+# How lab is put together
+
+## Hardware
+
+```mermaid
+flowchart LR
+  router["TP-Link BE550<br>192.168.0.1<br>reserved .29"] -. "Wi-Fi" .- nic["wlan<br>wpa_supplicant"]
+
+  subgraph lab["lab - 192.168.0.29"]
+    nic
+
+    subgraph nvme["nvme0n1 - 512 GB SSD"]
+      p1["p1 - 1 GB vfat<br>/boot"]
+      p2["p2 - 476 GB ext4<br>/ and /nix/store"]
+    end
+
+    subgraph disks["2 x WD Red WD40EFRX - 4 TB each"]
+      sda["sda1 - GPT type FD00"]
+      sdb["sdb1 - GPT type FD00"]
+    end
+
+    md["/dev/md/storage<br>mdadm RAID1<br>homehost lab"]
+    ext4["ext4 label storage<br>/mnt/storage<br>3.6 TB usable"]
+
+    subgraph periph["peripherals"]
+      igpu["Intel iGPU<br>QSV transcoding"]
+      ble["Bluetooth<br>BLE for Home Assistant"]
+      zram["zram 7.6 GB swap<br>no swap partition"]
+      scn["Epson DS-530 II<br>USB 3, sane epsonds"]
+    end
+  end
+
+  sda --> md
+  sdb --> md
+  md --> ext4
+```
+
+Building the mirror from blank disks is in [storage](storage.md).
+
+## Software
+
+```mermaid
+flowchart TD
+  client["LAN client"]
+
+  subgraph fw["open in the firewall"]
+    ssh["sshd :22"]
+    ts["tailscaled<br>:41641/udp, tailscale0 trusted"]
+    ph["pi-hole in podman<br>:53 DNS, :4000 UI"]
+    has["home-assistant :8123"]
+    ngx["nginx :80, :443<br>*.antonkesy.de<br>:8080 nextcloud"]
+    ncb["phpfpm-nextcloud<br>imaginary"]
+    jfb["jellyfin :8096"]
+    abs["audiobookshelf :13378"]
+    plb["paperless :28981<br>scheduler, web, consumer, task-queue"]
+    imb["immich :2283<br>server, machine-learning"]
+    mgb["musicgrabber in podman<br>:38274"]
+    mtb["metube in podman<br>:8086"]
+    bob["bookorbit in podman<br>:3000"]
+    soj["soju :6697 ircs<br>irc.antonkesy.de"]
+    ysb["yass :8085<br>scanner, no login"]
+    mts["matter-server<br>:5353, :5540/udp<br>websocket :5580 local only"]
+  end
+
+  otb["otbr-agent<br>wpan0 on the MG24 dongle<br>REST :8081 local only"]
+
+  yts["ytdl-sub-youtube.timer<br>08:00"]
+
+  subgraph ssdg["SSD - /var/lib"]
+    pg[("postgresql")]
+    rd[("redis")]
+    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju state<br>yass scans, 24 h"]
+  end
+
+  subgraph raid["RAID1 - /mnt/storage"]
+    med["Movies / Music / Shows<br>Audiobooks / Podcasts / Soundtracks<br>Books / YouTube"]
+    pho["Photos<br>Photos/Immich uploads"]
+    doc["Documents/Paperless<br>consume + media"]
+    arc["Archive"]
+    bak["Backups<br>Backups/lab"]
+  end
+
+  client --> ssh & ph & has & soj
+  soj --> libera["irc.libera.chat"]
+  remote["tailnet peer"] --> ts --> client
+  client --> ngx
+  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb
+  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb
+  mgb --> med
+  mtb --> med
+  yts --> med
+  bob --> pg
+  bob --> med
+  ph --> st
+  has --> st
+  has --> mts
+  mts --> dev["Matter devices<br>on the LAN"]
+  has --> otb
+  mts --> otb --> tdev["Thread devices"]
+  ncb --> pg & rd
+  ncb --> med & pho & doc & arc & bak
+  jfb --> med
+  abs --> med
+  abs --> st
+  imb --> pg & rd & st
+  imb --> pho
+  plb --> doc
+  ysb --> doc & st
+  ysb --> scanner["DS-530 II<br>USB"]
+  plb --> st
+  tb["lab-backup.timer<br>Sun 05:30"] --> bak
+```
+
+Every web UI has its own `https://<name>.antonkesy.de` behind nginx,
+and each also still answers on its own port (dotted; Nextcloud's is nginx's
+own :8080). The array is the only thing that idles out, so
+the services on the left of it stay up and the disks on the right go to
+sleep. Not drawn are the jobs that wake them on a schedule - `mdraid-scrub`
+and the Paperless sanity check on the first Saturday, `lab-backup` on Sunday -
+nor `nix-gc`, `nix-optimise` and `fstrim`, which only ever touch the SSD.
+
+## Site settings
+
+Site settings live in `settings.nix`: hostname, addresses, ports,
+storage directories, timezone, git identity. The modules only read them.
+
+## Formatting
+
+Formatting is checked in CI (`nix fmt`), `hardware-configuration.nix`
+included.

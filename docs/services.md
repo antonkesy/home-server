@@ -1,0 +1,189 @@
+# Services
+
+| Service        | URL                                                                | Port                                           | Credentials                                         | Clients                                                                                                                                                                                                                                               |
+| -------------- | ------------------------------------------------------------------ | ---------------------------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home Assistant | [https://home.antonkesy.de](https://home.antonkesy.de)             | [http://lab:8123](http://lab:8123)             | set up on first visit                               | [Home Assistant Companion](https://play.google.com/store/apps/details?id=io.homeassistant.companion.android) (Android); web on desktop                                                                                                                |
+| Jellyfin       | [https://jellyfin.antonkesy.de](https://jellyfin.antonkesy.de)     | [http://lab:8096](http://lab:8096)             | set up on first visit                               | [Jellyfin](https://play.google.com/store/apps/details?id=org.jellyfin.mobile) or [Findroid](https://github.com/jarnedemeulemeester/findroid) (Android); [Jellyfin Media Player](https://github.com/jellyfin/jellyfin-media-player/releases) (desktop) |
+| Audiobookshelf | [https://audiobooks.antonkesy.de](https://audiobooks.antonkesy.de) | [http://lab:13378](http://lab:13378)           | set up on first visit                               | [Audiobookshelf](https://play.google.com/store/apps/details?id=com.audiobookshelf.app) (Android); web on desktop                                                                                                                                      |
+| Nextcloud      | [https://cloud.antonkesy.de](https://cloud.antonkesy.de)           | [http://lab:8080](http://lab:8080)             | `/var/lib/nextcloud/admin-pass` (user `root`)       | [Nextcloud Files](https://play.google.com/store/apps/details?id=com.nextcloud.client) (Android); [Nextcloud Desktop](https://nextcloud.com/install/) (sync client)                                                                                    |
+| Paperless-ngx  | [https://paperless.antonkesy.de](https://paperless.antonkesy.de)   | [http://lab:28981](http://lab:28981)           | `/var/lib/paperless/admin-pass` (user `admin`)      | [Paperless Mobile](https://github.com/astubenbord/paperless-mobile) (Android); web on desktop                                                                                                                                                         |
+| Immich         | [https://photos.antonkesy.de](https://photos.antonkesy.de)         | [http://lab:2283](http://lab:2283)             | `/var/lib/immich/admin-pass` (user `adminEmail`)    | [Immich](https://play.google.com/store/apps/details?id=app.alextran.immich) (Android, backs up the camera roll); web on desktop                                                                                                                       |
+| MusicGrabber   | [https://music.antonkesy.de](https://music.antonkesy.de)           | [http://lab:38274](http://lab:38274)           | none                                                | web only                                                                                                                                                                                                                                              |
+| MeTube         | [https://youtube.antonkesy.de](https://youtube.antonkesy.de)       | [http://lab:8086](http://lab:8086)             | none                                                | web only                                                                                                                                                                                                                                              |
+| BookOrbit      | [https://books.antonkesy.de](https://books.antonkesy.de)           | [http://lab:3000](http://lab:3000)             | `/var/lib/bookorbit/admin-pass` (user `adminEmail`) | web; a Kobo syncs against `APP_URL`                                                                                                                                                                                                                   |
+| YASS           | [https://scan.antonkesy.de](https://scan.antonkesy.de)             | [http://lab:8085](http://lab:8085)             | none                                                | web, installable as an app from the browser                                                                                                                                                                                                           |
+| soju           | `ircs://irc.antonkesy.de:6697`                                     | -                                              | `/var/lib/soju/admin-pass` (user `ak`)              | [gamja](https://chat.antonkesy.de) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
+| Tailscale      | -                                                                  | -                                              | `just tailscale-up` once, logs in via browser       | [Tailscale](https://play.google.com/store/apps/details?id=com.tailscale.ipn) (Android); [desktop clients](https://tailscale.com/download)                                                                                                             |
+| Pi-hole        | [https://pihole.antonkesy.de](https://pihole.antonkesy.de)         | [http://lab:4000/admin](http://lab:4000/admin) | `/var/lib/pihole/pihole.env`                        | web only                                                                                                                                                                                                                                              |
+
+[https://lab.antonkesy.de](https://lab.antonkesy.de) is a start page linking
+all of them, by name and by port, with a dot for whether each one answers;
+`http://lab` lands there too. Its cards are listed in `modules/overview.nix`,
+and the build fails if a subdomain has no card. What has no page of its own -
+Zigbee, Thread, Bluetooth, Tailscale, the mirror, the backup, the certificate - gets
+a card too, its dot from a check on lab (`lab-status.socket`) whose answer is
+printed on the card; none of them wakes the disks. On the left, a resources
+panel: CPU, memory, swap, disks and network, and which service takes how much
+CPU and memory, measured live every five seconds by `scripts/lab-stats.sh`
+from the cgroup tree; containers are counted with their `podman-*` service. The names resolve on the LAN
+only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep working
+alongside them (`settings.nix`), for a client that does not use Pi-hole.
+
+`just passwords` prints them; `adminEmail` is the login from `settings.nix`.
+Nextcloud, Immich and BookOrbit read their file at first setup only; rotate
+with `just set-nextcloud-pw`, `just set-immich-pw`, and Pi-hole with
+`just set-pihole-pw`.
+
+## Nextcloud
+
+Nextcloud is trimmed to file sharing: `nextcloud-disable-apps` turns the
+stock dashboard, activity, photos and similar apps off on every boot, cron
+runs every 15 minutes. `previewgenerator` is the exception - it is an
+`extraApp`, so Nix owns its directory and `nextcloud-setup` re-enables it
+on every start. Never install or update it from the app store: a newer copy
+in `store-apps` shadows the pinned one. Upgrade one major
+version at a time (`nextcloud36` only once 35 has migrated).
+
+## Nextcloud previews
+
+Built ahead of time rather than when the browser asks,
+which is what made a photo folder crawl. Pre-generating the whole array filled
+the SSD once, so it is scoped to `nextcloud.previewDirs` in `settings.nix`;
+everything else still gets its thumbnail on first open, just not in bulk. Two
+units, because the app only queues what Nextcloud itself wrote:
+`nextcloud-preview-pregenerate` drains that queue hourly (uploads), and
+`nextcloud-preview-generate` walks `previewDirs` nightly for everything that
+arrived on the array some other way. The nightly pass is hours the first time
+and minutes after; `just warm-previews` is the same unit by hand. Both skip
+while `/` has less than `nextcloud.previewMinFreeGB` free. The cache is
+`/var/lib/nextcloud/data/appdata_*/preview`, broken out by `just disk`; a
+`.nomedia` file skips a folder.
+
+## How Nextcloud notices a file it did not write
+
+Three ways, because
+`files_no_background_scan` keeps cron off the array. Each mount is created
+with `filesystem_check_changes 1`, so opening a folder re-checks it - that
+is what covers a file the moment you look for it. `nextcloud-media-watch`
+maps an inotify event to the mount it happened in and starts
+`nextcloud-media-scan@<mount>`, which indexes that one storage; only
+Paperless' `consume/` is pruned from the watch, since it churns on every
+document eaten. And `nextcloud-media-scan` indexes all of them once at
+boot, for whatever changed while the watch was down - `just scan` is the
+same unit by hand. A mount that does not exist yet is reported and skipped,
+so one gap cannot cost the others their scan.
+
+## Immich
+
+Immich owns the photos. `/mnt/storage/Photos` is an _external library_:
+read-only, indexed in place, never copied - the same directory Nextcloud
+serves as `Photos`. Uploads from the app land on the array as well, in
+`Photos/Immich/<user>/<year>/<month>/`, which is `library/` of Immich's
+state dir bind-mounted onto the array; that subtree is excluded from the
+external library (`**/Immich/**`) so nothing is imported twice, and the
+Nextcloud watcher indexes it like any other write to `Photos`. The only
+Immich data on the SSD are thumbnails, transcodes and the database. The
+unit writes with `UMask=0002` like everything else on the array, which is
+what keeps an upload readable for Nextcloud; the `.immich` marker file in
+`Photos/Immich` is Immich's mount check and stays hidden. `immich-setup`
+creates the admin and the library over the API on every boot and queues a
+scan (`just scan-photos` by hand); between boots Immich's own inotify watch
+picks up new files and a daily scan at 08:00 catches the rest, in the
+window the preview run already wakes the disks for. Settings are in
+`services.immich.settings`, so Administration > Settings is read-only in
+the UI. Transcoding is QSV; the machine-learning models unload after five
+idle minutes.
+
+## Jellyfin hardware transcoding
+
+Jellyfin hardware transcoding (Intel QuickSync) still has to be
+enabled in Dashboard > Playback.
+
+## Jellyfin's library scan and port
+
+Upstream scans the library every 12 hours counted from startup, which wakes
+the array at a different hour after every boot. `modules/jellyfin.nix` writes
+the scan's trigger on every start instead: once a day at
+`jellyfin.libraryScanAt` (08:15), after ytdl-sub, in the window the disks are
+already awake for. A change under Dashboard > Scheduled Tasks lasts until the
+next restart. The listen port is Jellyfin's own, in `network.xml`;
+`ports.jellyfin` only describes it.
+
+## Audiobookshelf
+
+Audiobookshelf (`modules/audiobookshelf.nix`) serves audiobooks and
+podcasts from the nixpkgs module, state in `/var/lib/audiobookshelf`. The
+libraries - `/mnt/storage/Audiobooks` and `/mnt/storage/Podcasts`
+(`audiobookshelf.*Dir`) - are added by hand in Settings > Libraries, as with
+Jellyfin. The unit runs in `lab` with `UMask=0002`, so podcast downloads and
+covers stored next to the item stay readable for Nextcloud and `ak`. It
+watches the libraries with inotify and has no periodic scan of its own, so
+it leaves a parked array alone; a podcast library with auto-download on is
+the one thing that would wake it on a schedule.
+
+## Paperless
+
+Paperless keeps its documents in `/mnt/storage/Documents/Paperless`
+(`paperless.dir`). Drop a scan into `consume/` by any route and inotify picks
+it up; unparsable files stay behind there. It keeps
+`media/documents/originals` and `media/documents/archive` (the OCR'd PDF/A),
+both readable through Nextcloud as long as nothing renames them behind the
+database's back. The units run with `UMask=0002` rather than upstream's 0066,
+which is what makes a new document readable outside paperless at all -
+paperless copies a file's mode along with the file, so the ACL does not cover
+this. In exchange `/var/lib/paperless` is pinned to 0700, for the database and
+the secret key.
+
+## YASS
+
+YASS (`modules/yass.nix`, from
+[antonkesy/YASS](https://github.com/antonkesy/YASS)) runs the Epson DS-530 II
+from the browser: _Scan_, fix up the pages, then _Save as…_ downloads the
+PDF, or _Save to server_ drops it into Paperless's `consume/`, where it is
+picked up like any other scan. _Save to server_ is off in every browser until
+it is switched on in that browser's Settings. The scanner is found through
+sane's `epsonds` backend (`yass.device`); `scanimage -L` on lab lists it, and
+`just check-usb` expects it on `4-3` at USB 3 speed with no kernel driver,
+since sane talks to it over libusb. Scans in progress are kept in
+`/var/lib/yass/sessions` for 24 hours. There is no login: anyone on the LAN
+or the tailnet can scan, see and delete scans.
+
+## MusicGrabber
+
+MusicGrabber (`modules/musicgrabber.nix`) is the "search, tap, done"
+path into the music library: a podman container with `/mnt/storage/Music`
+mounted as its library, writing `<Artist>/<Album>/<nn - Track>` for albums
+and album-attributed singles (`ALBUMS_SUBDIR`/`SINGLES_SUBDIR` are `.`,
+`AUTO_ALBUM_SINGLES` on; a single MusicBrainz cannot place goes to
+`<Artist>/`) as `ak:lab`, mode 664 (`PUID`, `FILE_PERMISSIONS`; the group id is read with `getent` at
+start because NixOS allocates it). Jellyfin's real-time monitoring and the
+Nextcloud watcher pick a new file up on their own, so nothing else runs.
+The image tag is pinned in `settings.nix` (`musicGrabber.image`); its
+state lives on the SSD in `/var/lib/musicgrabber`. Whole albums: Artists
+tab or Bulk Import, pick the release; a followed artist pulls new singles
+on its own, and new albums too with its "automatically add new albums"
+toggle. No login: it is reachable
+on the LAN and the tailnet only - set `API_KEY` in the container
+environment if that changes. The Jellyfin/Navidrome refresh hooks are off.
+
+## BookOrbit
+
+BookOrbit (`modules/bookorbit.nix`) is the ebook library: a podman
+container with `/mnt/storage/Books` mounted as `/books`, read in place -
+the files stay where Nextcloud already sees them.
+Whatever it writes there (uploads from the web UI, renamed files if that
+is turned on) is `ak:lab` through `PUID`/`PGID`, the group id read with
+`getent` at start like MusicGrabber. The database is the host Postgres
+over its socket, bind-mounted into the container and authenticated by
+peer: the server sees uid 1000, an ident map turns that into the
+`bookorbit` role, so there is no password. Its extensions (`vector`,
+`pg_trgm`, `unaccent`, `uuid-ossp`) are created by `postgresql-setup`,
+the way Immich's are. `bookorbit-setup` creates the admin over the
+token-gated setup endpoint on every boot (a no-op once it exists); the
+token and the JWT secret are generated into
+`/var/lib/bookorbit/bookorbit.env` by `gen-secrets`. Covers and the
+upload staging area live on the SSD in `/var/lib/bookorbit/data`. The
+image tag is pinned in `settings.nix` (`bookOrbit.image`); the container
+runs read-only with the capabilities upstream's compose grants and nothing
+more. `APP_URL` is `https://books.antonkesy.de`, which is what a Kobo gets
+told to sync against.
