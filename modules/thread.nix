@@ -38,8 +38,13 @@ in
   # prefix of its own, and phones take their addresses from it. the kernel
   # ignores lab's own advertisements, so lab has no route back: the
   # reverse-path filter drops their packets to the mesh, and android hangs at
-  # "checking connectivity to thread network". re-added every minute, since a
-  # link flap takes it away; with IPv6 from the router it is merely unused
+  # "checking connectivity to thread network". lab also takes an address of
+  # its own in that prefix: without one, its only IPv6 on the LAN is
+  # link-local, so whatever it advertises over mDNS can't be reached from the
+  # mesh. matter-server's OTA provider is one, and firmware updates stuck at
+  # "querying" because the device never found it. both are re-added every
+  # minute, since a link flap takes them away; with IPv6 from the router they
+  # are merely unused
   systemd.services.thread-onlink-route = {
     wantedBy = [ "multi-user.target" ];
     after = [ "otbr-agent.service" ];
@@ -51,7 +56,11 @@ in
     script = ''
       while true; do
         prefix=$(ot-ctl br onlinkprefix 2>/dev/null | tr -d '\r' | sed -n 's/^Local: //p')
-        [ -z "$prefix" ] || ip -6 route replace "$prefix" dev ${thread.backbone} || true
+        if [ -n "$prefix" ]; then
+          ip -6 route replace "$prefix" dev ${thread.backbone} || true
+          # ::1, as the router this prefix belongs to
+          ip -6 addr replace "''${prefix%/64}1/64" dev ${thread.backbone} noprefixroute || true
+        fi
         sleep 60
       done
     '';
