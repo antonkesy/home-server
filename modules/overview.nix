@@ -80,6 +80,17 @@ let
       ];
     }
     {
+      title = "Code";
+      services = [
+        {
+          key = "forgejo";
+          name = "Forgejo";
+          about = "Git repositories, issues, actions";
+          color = "#d4612a";
+        }
+      ];
+    }
+    {
       title = "Home & network";
       services = [
         {

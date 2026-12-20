@@ -35,9 +35,10 @@ trap cleanup EXIT
 runuser -u postgres -- pg_dump -h /run/postgresql -Fc -Z0 --no-sync nextcloud > "$stage/nextcloud.pgdump"
 runuser -u postgres -- pg_dump -h /run/postgresql -Fc -Z0 --no-sync immich > "$stage/immich.pgdump"
 runuser -u postgres -- pg_dump -h /run/postgresql -Fc -Z0 --no-sync bookorbit > "$stage/bookorbit.pgdump"
+runuser -u postgres -- pg_dump -h /run/postgresql -Fc -Z0 --no-sync forgejo > "$stage/forgejo.pgdump"
 # zha's network key and pairings; home assistant stays up, so sqlite's online
 # backup rather than the live file and its wal
-staged=(manifest nextcloud.pgdump immich.pgdump bookorbit.pgdump)
+staged=(manifest nextcloud.pgdump immich.pgdump bookorbit.pgdump forgejo.pgdump)
 if [ -e /var/lib/hass/zigbee.db ]; then
   sqlite3 /var/lib/hass/zigbee.db ".backup '$stage/zigbee.db'"
   staged+=(zigbee.db)
@@ -64,6 +65,7 @@ for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/acme/hostinger.env var/lib/wifi/secrets \
   var/lib/hass var/lib/jellyfin var/lib/audiobookshelf var/lib/pihole var/lib/musicgrabber var/lib/metube/state var/lib/tailscale var/lib/soju \
   var/lib/private/matter-server var/lib/thread \
+  var/lib/forgejo \
   "${LAB_YOUTUBE_SUBSCRIPTIONS#/}"; do
   [ -e "$p" ] && include+=("$p")
 done
@@ -96,6 +98,12 @@ tar --use-compress-program='zstd -T0' -cf "$stage/$name" --anchored --wildcards 
   --exclude='var/lib/pihole/gravity_old.db' \
   --exclude='var/lib/pihole/listsCache' \
   --exclude='var/lib/bookorbit/data/book-bucket' \
+  --exclude='var/lib/forgejo/custom/conf/app.ini' \
+  --exclude='var/lib/forgejo/conf/locale' \
+  --exclude='var/lib/forgejo/log' \
+  --exclude='var/lib/forgejo/data/tmp' \
+  --exclude='var/lib/forgejo/data/repo-archive' \
+  --exclude='var/lib/forgejo/data/indexers' \
   -C "$stage" "${staged[@]}" -C / "${include[@]}" || rc=$?
 # 1: a live home assistant file changed mid-read
 [ "$rc" -le 1 ] || exit "$rc"

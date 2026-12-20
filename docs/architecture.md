@@ -59,17 +59,19 @@ flowchart TD
     bob["bookorbit in podman<br>:3000"]
     soj["soju :6697 ircs<br>irc.antonkesy.de"]
     ysb["yass :8085<br>scanner, no login"]
+    fjb["forgejo :3030<br>git over sshd :22"]
     mts["matter-server<br>:5353, :5540/udp<br>websocket :5580 local only"]
   end
 
   otb["otbr-agent<br>wpan0 on the MG24 dongle<br>REST :8081 local only"]
+  fjr["forgejo-runner<br>jobs in podman"]
 
   yts["ytdl-sub-youtube.timer<br>08:00"]
 
   subgraph ssdg["SSD - /var/lib"]
     pg[("postgresql")]
     rd[("redis")]
-    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju state<br>yass scans, 24 h"]
+    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju, forgejo state<br>yass scans, 24 h"]
   end
 
   subgraph raid["RAID1 - /mnt/storage"]
@@ -78,18 +80,22 @@ flowchart TD
     doc["Documents/Paperless<br>consume + media"]
     arc["Archive"]
     bak["Backups<br>Backups/lab"]
+    git["Forgejo<br>repositories + LFS, no share"]
   end
 
   client --> ssh & ph & has & soj
   soj --> libera["irc.libera.chat"]
   remote["tailnet peer"] --> ts --> client
   client --> ngx
-  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb
-  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb
+  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb & fjb
+  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb & fjb
   mgb --> med
   mtb --> med
   yts --> med
   bob --> pg
+  fjb --> pg & st
+  fjb --> git
+  fjr --> fjb
   bob --> med
   ph --> st
   has --> st

@@ -28,9 +28,13 @@ Nextcloud login away. Inside:
   ordered again)
 - MusicGrabber: its database (settings, watched playlists)
 - ytdl-sub: `YouTube/subscriptions.yaml`
+- Forgejo: a Postgres dump (users, issues, pull requests, keys), its
+  secrets, avatars, attachments, packages and Actions logs, the runner's
+  registration
 
 Not inside: user files, media (YouTube downloads too; each show's download
-archive is a dotfile next to its videos), Paperless documents, previews, Immich
+archive is a dotfile next to its videos), Forgejo's repositories and LFS
+objects, Paperless documents, previews, Immich
 thumbnails, caches, logs, Home Assistant history. The mirror is what covers those, and it only covers
 one disk dying - the archive now sits on the same machine as the state it
 backs up, so fire, theft or a dead PSU takes both. `just backup /run/media/...`

@@ -18,6 +18,7 @@ below, with a dot for whether each one answers.
 | [Jellyfin](https://jellyfin.antonkesy.de)         | movies, shows, music and YouTube                |
 | [Audiobookshelf](https://audiobooks.antonkesy.de) | audiobooks and podcasts                         |
 | [BookOrbit](https://books.antonkesy.de)           | ebooks, synced to the Kobo                      |
+| [Forgejo](https://git.antonkesy.de)               | git repositories, issues and CI                 |
 | [Nextcloud](https://cloud.antonkesy.de)           | every folder on the disks, from anywhere        |
 | [Paperless-ngx](https://paperless.antonkesy.de)   | scanned documents, searchable                   |
 | [YASS](https://scan.antonkesy.de)                 | scan on the Epson, straight into Paperless      |

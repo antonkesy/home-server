@@ -11,6 +11,7 @@
 | MusicGrabber   | [https://music.antonkesy.de](https://music.antonkesy.de)           | [http://lab:38274](http://lab:38274)           | none                                                | web only                                                                                                                                                                                                                                              |
 | MeTube         | [https://youtube.antonkesy.de](https://youtube.antonkesy.de)       | [http://lab:8086](http://lab:8086)             | none                                                | web only                                                                                                                                                                                                                                              |
 | BookOrbit      | [https://books.antonkesy.de](https://books.antonkesy.de)           | [http://lab:3000](http://lab:3000)             | `/var/lib/bookorbit/admin-pass` (user `adminEmail`) | web; a Kobo syncs against `APP_URL`                                                                                                                                                                                                                   |
+| Forgejo        | [https://git.antonkesy.de](https://git.antonkesy.de)               | [http://lab:3030](http://lab:3030)             | `/var/lib/forgejo/admin-pass` (user `ak`)           | web; git over SSH as `forgejo@git.antonkesy.de` or HTTPS                                                                                                                                                                                              |
 | YASS           | [https://scan.antonkesy.de](https://scan.antonkesy.de)             | [http://lab:8085](http://lab:8085)             | none                                                | web, installable as an app from the browser                                                                                                                                                                                                           |
 | soju           | `ircs://irc.antonkesy.de:6697`                                     | -                                              | `/var/lib/soju/admin-pass` (user `ak`)              | [gamja](https://chat.antonkesy.de) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
 | Tailscale      | -                                                                  | -                                              | `just tailscale-up` once, logs in via browser       | [Tailscale](https://play.google.com/store/apps/details?id=com.tailscale.ipn) (Android); [desktop clients](https://tailscale.com/download)                                                                                                             |
@@ -30,9 +31,9 @@ only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep work
 alongside them (`settings.nix`), for a client that does not use Pi-hole.
 
 `just passwords` prints them; `adminEmail` is the login from `settings.nix`.
-Nextcloud, Immich and BookOrbit read their file at first setup only; rotate
-with `just set-nextcloud-pw`, `just set-immich-pw`, and Pi-hole with
-`just set-pihole-pw`.
+Nextcloud, Immich, BookOrbit and Forgejo read their file at first setup only;
+rotate with `just set-nextcloud-pw`, `just set-immich-pw`,
+`just set-forgejo-pw`, and Pi-hole with `just set-pihole-pw`.
 
 ## Nextcloud
 
@@ -187,3 +188,41 @@ image tag is pinned in `settings.nix` (`bookOrbit.image`); the container
 runs read-only with the capabilities upstream's compose grants and nothing
 more. `APP_URL` is `https://books.antonkesy.de`, which is what a Kobo gets
 told to sync against.
+
+## Forgejo
+
+Forgejo (`modules/forgejo.nix`) is the git forge at
+[https://git.antonkesy.de](https://git.antonkesy.de): repositories, issues,
+pull requests, mirrors and Actions. Sign-up is off; `forgejo-setup` creates
+the admin `ak` (password in `just passwords`) on every boot, a no-op once it
+exists, and other accounts are made by the admin in Site Administration.
+
+- **Git over SSH** goes through lab's own sshd on port 22, as the user
+  `forgejo`: `git clone forgejo@git.antonkesy.de:ak/<repo>.git`. Add the
+  key under Settings > SSH / GPG Keys; Forgejo writes it into
+  `/var/lib/forgejo/.ssh/authorized_keys` itself. HTTPS works too, with an
+  access token as the password.
+- **Where things are.** The repositories and LFS objects are on the mirror,
+  in `/mnt/storage/Forgejo` (`forgejo.dir`). That directory is not one of
+  `storage.dirs`: it is no Nextcloud share and not in group `lab`, Forgejo
+  alone reads it, and Forgejo only starts once the array is mounted. The
+  database is the host Postgres; avatars, attachments, packages, Actions
+  logs and the search index stay on the SSD in `/var/lib/forgejo`.
+- **The disks.** Opening a repository, a push or a pull wakes the array.
+  The two jobs that read every repository, the health check (`git fsck`) and
+  the mirror updates, run at `forgejo.repoJobsAt` (08:00), in the window the
+  disks are already awake for; a pull mirror therefore syncs once a day, and
+  a push mirror on every push as well.
+- **Actions** run on lab itself: `forgejo-runner-lab` runs one job at a time
+  (`forgejo.runner.capacity`) in a podman container, picked by the
+  workflow's `runs-on` from `forgejo.runner.labels` - `ubuntu-latest`
+  (catthehacker's act image, closest to GitHub's), `debian-latest` and
+  `docker` (plain Node). `forgejo-setup` registers the runner once over the
+  API and keeps its uuid and token in `/var/lib/forgejo/runner`. Enable
+  Actions per repository under Settings > Units. A job container gets
+  `git.antonkesy.de` pointed at lab, since it does not ask Pi-hole, but not
+  the podman socket. The runner itself talks to podman as root, so a
+  workflow is as trusted as anything else run on lab: only repositories of
+  accounts made here run on it.
+- **The CLI** is `sudo forgejo-admin ...`, Forgejo's own command run as the
+  service runs it, e.g. `sudo forgejo-admin admin user list`.

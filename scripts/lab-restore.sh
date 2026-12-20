@@ -29,12 +29,14 @@ tar --zstd -xf "$archive" -C "$stage" --occurrence=1 nextcloud.pgdump
 # archives from before immich have no dump; the fresh install's db then stays
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 immich.pgdump 2>/dev/null || true
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 bookorbit.pgdump 2>/dev/null || true
+tar --zstd -xf "$archive" -C "$stage" --occurrence=1 forgejo.pgdump 2>/dev/null || true
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 zigbee.db 2>/dev/null || true
 
 systemctl stop home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service \
   paperless-scheduler.service paperless-task-queue.service podman-pihole.service \
   podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
-  immich-server.service immich-machine-learning.service tailscaled.service
+  immich-server.service immich-machine-learning.service tailscaled.service \
+  forgejo.service "forgejo-runner-$host.service"
 
 # fresh-install WALs would replay over the restored db
 rm -f /var/lib/paperless/db.sqlite3-{wal,shm,journal} \
@@ -60,10 +62,17 @@ chown -R 1000:1000 /var/lib/pihole
 [ -d /var/lib/metube ] && chown -R 1000:1000 /var/lib/metube
 [ -d /var/lib/bookorbit/data ] && chown -R 1000:1000 /var/lib/bookorbit/data
 [ -d /var/lib/soju ] && chown -R soju:soju /var/lib/soju
+[ -d /var/lib/forgejo ] && chown -R forgejo:forgejo /var/lib/forgejo
+# the runner's uuid and token are root's, read through LoadCredential
+if [ -d /var/lib/forgejo/runner ]; then
+  chown -R root:root /var/lib/forgejo/runner
+  chmod 0700 /var/lib/forgejo/runner
+  chmod 0600 /var/lib/forgejo/runner/*
+fi
 
 secrets=()
 for f in /var/lib/nextcloud/admin-pass /var/lib/paperless/admin-pass /var/lib/immich/admin-pass \
-  /var/lib/pihole/pihole.env /var/lib/soju/admin-pass \
+  /var/lib/pihole/pihole.env /var/lib/soju/admin-pass /var/lib/forgejo/admin-pass \
   /var/lib/bookorbit/admin-pass /var/lib/bookorbit/bookorbit.env /var/lib/acme/hostinger.env; do
   [ -e "$f" ] && secrets+=("$f")
 done
@@ -97,6 +106,12 @@ if [ -f "$stage/bookorbit.pgdump" ]; then
   pg pg_restore -h /run/postgresql -d bookorbit --no-owner --role=bookorbit -1 --exit-on-error "$stage/bookorbit.pgdump"
 fi
 
+if [ -f "$stage/forgejo.pgdump" ]; then
+  pg dropdb -h /run/postgresql --force --if-exists forgejo
+  pg createdb -h /run/postgresql -O forgejo forgejo
+  pg pg_restore -h /run/postgresql -d forgejo --no-owner --role=forgejo -1 --exit-on-error "$stage/forgejo.pgdump"
+fi
+
 # host keys changed
 systemctl restart sshd.service
 
@@ -111,8 +126,9 @@ systemctl start nextcloud-cron.timer \
   otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service \
   jellyfin.service audiobookshelf.service paperless-scheduler.service nginx.service phpfpm-nextcloud.service
 systemctl start --no-block nextcloud-media-scan.service
-systemctl start immich-server.service immich-machine-learning.service tailscaled.service
-systemctl start --no-block immich-setup.service bookorbit-setup.service soju-setup.service
+systemctl start immich-server.service immich-machine-learning.service tailscaled.service forgejo.service
+systemctl start --no-block immich-setup.service bookorbit-setup.service soju-setup.service \
+  forgejo-setup.service "forgejo-runner-$host.service"
 # the passphrase is read on connect; a running daemon may have given up on it
 systemctl try-restart --no-block wpa_supplicant.service
 # skipped at boot while the token was missing

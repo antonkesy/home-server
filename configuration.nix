@@ -14,6 +14,7 @@
     ./modules/audiobookshelf.nix
     ./modules/backup.nix
     ./modules/bookorbit.nix
+    ./modules/forgejo.nix
     ./modules/bluetooth.nix
     ./modules/home-assistant.nix
     ./modules/home-assistant-dashboard.nix

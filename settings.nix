@@ -61,6 +61,7 @@ in
     pihole = "pihole";
     gamja = "chat";
     yass = "scan";
+    forgejo = "git";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -227,6 +228,31 @@ in
     source = "duplex";
   };
 
+  # modules/forgejo.nix: the git forge, with actions. the login is `user`,
+  # the password /var/lib/forgejo/admin-pass
+  forgejo = {
+    # repositories and lfs objects, on the array for the mirror. not one of
+    # storage.dirs: no share, forgejo alone reads it. the rest of its state
+    # stays on the SSD
+    dir = "${storageRoot}/Forgejo";
+    # the repository health check and the mirror updates, which read every
+    # repository; in the window the disks are awake for anyway
+    repoJobsAt = "08:00";
+    # modules/forgejo.nix: actions jobs in podman containers on lab
+    runner = {
+      # jobs at once; lab is four cores, and serves everything else too
+      capacity = 1;
+      # <label a workflow's runs-on names>:docker://<image>. ubuntu-latest is
+      # the image act runs github's workflows in; the others are plain node,
+      # what most actions need
+      labels = [
+        "ubuntu-latest:docker://ghcr.io/catthehacker/ubuntu:act-24.04"
+        "debian-latest:docker://node:22-bookworm"
+        "docker:docker://node:22-bookworm"
+      ];
+    };
+  };
+
   # modules/soju.nix: the irc bouncer, ircs://<subdomain>.<domain>:<ports.soju>.
   # the login is `user`, the password /var/lib/soju/admin-pass
   soju = {
@@ -375,5 +401,7 @@ in
     # ircs, not behind the proxy (modules/soju.nix)
     soju = 6697;
     yass = 8085;
+    # upstream's 3000 is bookorbit's
+    forgejo = 3030;
   };
 }

@@ -12,6 +12,7 @@ let
     "bookorbit-setup.service"
     "immich-setup.service"
     "soju-setup.service"
+    "forgejo-setup.service"
   ];
 in
 {
@@ -53,6 +54,7 @@ in
       ensure /var/lib/paperless/admin-pass "$(pw)"
       ensure /var/lib/immich/admin-pass "$(pw)"
       ensure /var/lib/soju/admin-pass "$(pw)"
+      ensure /var/lib/forgejo/admin-pass "$(pw)"
       ensure /var/lib/pihole/pihole.env "FTLCONF_webserver_api_password=$(pw)"
       ensure /var/lib/bookorbit/admin-pass "$(mixed)"
       # the setup token gates the first account (modules/bookorbit.nix)
