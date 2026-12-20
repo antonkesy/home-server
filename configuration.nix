@@ -19,6 +19,7 @@
     ./modules/immich.nix
     ./modules/jellyfin.nix
     ./modules/matter.nix
+    ./modules/metube.nix
     ./modules/musicgrabber.nix
     ./modules/nextcloud.nix
     ./modules/overview.nix

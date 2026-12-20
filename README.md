@@ -63,6 +63,7 @@ flowchart TD
     plb["paperless :28981<br>scheduler, web, consumer, task-queue"]
     imb["immich :2283<br>server, machine-learning"]
     mgb["musicgrabber in podman<br>:38274"]
+    mtb["metube in podman<br>:8086"]
     bob["bookorbit in podman<br>:3000"]
     soj["soju :6697 ircs<br>irc.antonkesy.de"]
     ysb["yass :8085<br>scanner, no login"]
@@ -76,7 +77,7 @@ flowchart TD
   subgraph ssdg["SSD - /var/lib"]
     pg[("postgresql")]
     rd[("redis")]
-    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, soju state<br>yass scans, 24 h"]
+    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju state<br>yass scans, 24 h"]
   end
 
   subgraph raid["RAID1 - /mnt/storage"]
@@ -91,9 +92,10 @@ flowchart TD
   soj --> libera["irc.libera.chat"]
   remote["tailnet peer"] --> ts --> client
   client --> ngx
-  ngx --> ncb & has & jfb & abs & plb & imb & mgb & bob & ph & soj & ysb
-  client -.-> jfb & abs & plb & imb & mgb & bob & ysb
+  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb
+  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb
   mgb --> med
+  mtb --> med
   yts --> med
   bob --> pg
   bob --> med
@@ -152,6 +154,7 @@ built into the mirror once by hand; see **Storage** below.
 | Paperless-ngx  | [https://paperless.antonkesy.de](https://paperless.antonkesy.de)   | [http://lab:28981](http://lab:28981)           | `/var/lib/paperless/admin-pass` (user `admin`)      | [Paperless Mobile](https://github.com/astubenbord/paperless-mobile) (Android); web on desktop                                                                                                                                                         |
 | Immich         | [https://photos.antonkesy.de](https://photos.antonkesy.de)         | [http://lab:2283](http://lab:2283)             | `/var/lib/immich/admin-pass` (user `adminEmail`)    | [Immich](https://play.google.com/store/apps/details?id=app.alextran.immich) (Android, backs up the camera roll); web on desktop                                                                                                                       |
 | MusicGrabber   | [https://music.antonkesy.de](https://music.antonkesy.de)           | [http://lab:38274](http://lab:38274)           | none                                                | web only                                                                                                                                                                                                                                              |
+| MeTube         | [https://youtube.antonkesy.de](https://youtube.antonkesy.de)       | [http://lab:8086](http://lab:8086)             | none                                                | web only                                                                                                                                                                                                                                              |
 | BookOrbit      | [https://books.antonkesy.de](https://books.antonkesy.de)           | [http://lab:3000](http://lab:3000)             | `/var/lib/bookorbit/admin-pass` (user `adminEmail`) | web; a Kobo syncs against `APP_URL`                                                                                                                                                                                                                   |
 | YASS           | [https://scan.antonkesy.de](https://scan.antonkesy.de)             | [http://lab:8085](http://lab:8085)             | none                                                | web, installable as an app from the browser                                                                                                                                                                                                           |
 | soju           | `ircs://irc.antonkesy.de:6697`                                     | -                                              | `/var/lib/soju/admin-pass` (user `ak`)              | [gamja](https://chat.antonkesy.de) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
@@ -550,6 +553,20 @@ Nextcloud database, restarts `sshd` with the old host keys and re-runs
   toggle. No login: it is reachable
   on the LAN and the tailnet only - set `API_KEY` in the container
   environment if that changes. The Jellyfin/Navidrome refresh hooks are off.
+- **MeTube** (`modules/metube.nix`) is the one-off path into YouTube: paste
+  a video, playlist or channel link at `https://youtube.antonkesy.de` and it
+  lands in `/mnt/storage/YouTube/Downloads` (`metube.dir`), a playlist or
+  channel in a folder of its own. It is a podman container on host port
+  8086, since its own 8081 is otbr-agent's REST API on lab. Files are
+  `ak:lab` with umask 002 (`PUID`, `UMASK`; the group id is read with
+  `getent` at start like MusicGrabber), and `CHOWN_DIRS` is off so a start
+  never walks the share. Queue, history, its own subscriptions and an
+  uploaded cookies file live on the SSD in `/var/lib/metube/state`; a video
+  is staged in `/var/lib/metube/temp` before it moves onto the array. It
+  shares nothing with ytdl-sub: when YouTube asks it to sign in, upload a
+  cookies.txt in its UI. Jellyfin's YouTube library shows `Downloads` as one
+  more show. yt-dlp is the one in the image, so a YouTube breakage is fixed
+  by bumping `metube.image`. No login: LAN and tailnet only.
 - **BookOrbit** (`modules/bookorbit.nix`) is the ebook library: a podman
   container with `/mnt/storage/Books` mounted as `/books`, read in place -
   the files stay where Nextcloud already sees them.

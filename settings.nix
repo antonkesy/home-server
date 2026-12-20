@@ -56,6 +56,7 @@ in
     paperless = "paperless";
     immich = "photos";
     musicGrabber = "music";
+    metube = "youtube";
     bookOrbit = "books";
     pihole = "pihole";
     gamja = "chat";
@@ -140,6 +141,16 @@ in
     dir = "${storageRoot}/Music";
     # pinned; bump by hand. fully qualified: podman has no search registries
     image = "docker.io/g33kphr33k/musicgrabber:4.3.0";
+  };
+
+  # modules/metube.nix: one video, playlist or channel at a time, pasted into
+  # the web UI. no login, so LAN and tailnet only
+  metube = {
+    # inside YouTube, so jellyfin's library and nextcloud see the files; a
+    # playlist or channel gets a folder of its own underneath
+    dir = "${storageRoot}/YouTube/Downloads";
+    # pinned; bump by hand. upstream tags every yt-dlp release by date
+    image = "ghcr.io/alexta69/metube:2026.12.17";
   };
 
   # modules/bookorbit.nix: the ebook library, read in place
@@ -357,6 +368,8 @@ in
     paperless = 28981;
     immich = 2283;
     musicGrabber = 38274;
+    # upstream's 8081 is otbr-agent's rest api on the host
+    metube = 8086;
     bookOrbit = 3000;
     audiobookshelf = 13378;
     # ircs, not behind the proxy (modules/soju.nix)

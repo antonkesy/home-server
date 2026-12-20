@@ -48,6 +48,12 @@ let
           about = "Search a song, download it into Music";
           color = "#d0457a";
         }
+        {
+          key = "metube";
+          name = "MeTube";
+          about = "Paste a video link, download it into YouTube";
+          color = "#d23b2f";
+        }
       ];
     }
     {

@@ -33,7 +33,7 @@ tar --zstd -xf "$archive" -C "$stage" --occurrence=1 zigbee.db 2>/dev/null || tr
 
 systemctl stop home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service \
   paperless-scheduler.service paperless-task-queue.service podman-pihole.service \
-  podman-musicgrabber.service podman-bookorbit.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
+  podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
   immich-server.service immich-machine-learning.service tailscaled.service
 
 # fresh-install WALs would replay over the restored db
@@ -57,6 +57,7 @@ chown -R paperless:paperless /var/lib/paperless
 [ -d /var/lib/immich ] && chown -R immich:immich /var/lib/immich
 chown -R 1000:1000 /var/lib/pihole
 [ -d /var/lib/musicgrabber ] && chown -R 1000:1000 /var/lib/musicgrabber
+[ -d /var/lib/metube ] && chown -R 1000:1000 /var/lib/metube
 [ -d /var/lib/bookorbit/data ] && chown -R 1000:1000 /var/lib/bookorbit/data
 [ -d /var/lib/soju ] && chown -R soju:soju /var/lib/soju
 
@@ -107,7 +108,7 @@ nextcloud-occ files:scan --all --home-only
 
 systemctl start nextcloud-cron.timer \
   nextcloud-external-storage.service nextcloud-media-watch.service \
-  otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-bookorbit.service soju.service \
+  otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service \
   jellyfin.service audiobookshelf.service paperless-scheduler.service nginx.service phpfpm-nextcloud.service
 systemctl start --no-block nextcloud-media-scan.service
 systemctl start immich-server.service immich-machine-learning.service tailscaled.service

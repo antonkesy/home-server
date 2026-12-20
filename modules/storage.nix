@@ -35,6 +35,7 @@ let
     "paperless-storage-dirs.service"
     "immich-storage-dirs.service"
     "podman-musicgrabber.service"
+    "podman-metube.service"
     "podman-bookorbit.service"
     "ytdl-sub-youtube.service"
     "nextcloud-external-storage.service"

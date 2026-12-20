@@ -50,7 +50,7 @@ rollback:
 
 # Unit status
 status:
-    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service immich-server.service immich-setup.service tailscaled.service wpa_supplicant.service podman-pihole.service podman-musicgrabber.service podman-bookorbit.service bookorbit-setup.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
+    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service immich-server.service immich-setup.service tailscaled.service wpa_supplicant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
 # Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
 ssh-key:
@@ -95,7 +95,7 @@ migrate: hardware install restore
 # Free space on / and the array, then the big directories
 disk:
     df -h / /mnt/storage
-    sudo du -shxc /var/lib/nextcloud/data /var/lib/immich /var/cache/immich /var/lib/musicgrabber /var/lib/bookorbit /var/lib/soju /var/cache/jellyfin /var/lib/jellyfin/metadata /var/lib/audiobookshelf/metadata /var/lib/paperless /var/lib/hass /var/lib/pihole /var/lib/redis-nextcloud /var/lib/redis-paperless /var/lib/containers/storage 2>/dev/null || true
+    sudo du -shxc /var/lib/nextcloud/data /var/lib/immich /var/cache/immich /var/lib/musicgrabber /var/lib/metube /var/lib/bookorbit /var/lib/soju /var/cache/jellyfin /var/lib/jellyfin/metadata /var/lib/audiobookshelf/metadata /var/lib/paperless /var/lib/hass /var/lib/pihole /var/lib/redis-nextcloud /var/lib/redis-paperless /var/lib/containers/storage 2>/dev/null || true
 
 # Mirror health and disk power state; "clean" is good, "degraded" needs a disk
 storage:
