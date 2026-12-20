@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   # what matter-server runs for a device firmware update (the update entities in
@@ -52,4 +52,19 @@ in
     5353
     5540
   ];
+
+  # the controller itself listens on random ephemeral ports, a new set on
+  # every start. a thread device (modules/thread.nix) reports to it on its
+  # own, at the latest every 15 minutes, long after udp's conntrack entry
+  # (2 minutes at most) is gone, so the firewall dropped those reports: a
+  # button press only arrived when the subscription timed out and was set up
+  # again, up to 15 minutes later. the mesh only reaches lab through the
+  # border router's interface, so the ephemeral range is open there alone
+  networking.firewall.interfaces.${config.services.openthread-border-router.interfaceName}.allowedUDPPortRanges =
+    [
+      {
+        from = 32768;
+        to = 60999;
+      }
+    ];
 }
