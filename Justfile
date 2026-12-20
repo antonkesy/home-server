@@ -17,7 +17,7 @@ install:
     set -euo pipefail
     cd "{{ justfile_directory() }}"
     [ -f hardware-configuration.nix ] || just hardware
-    sudo nixos-rebuild switch --flake "{{ flake }}"
+    just --justfile "{{ justfile() }}" switch
     user=$(nix eval --raw --file "{{ settings }}" user)
     sudo passwd "$user"
     # soju keeps the login across switches; an error (no user or network yet) asks too
@@ -26,6 +26,10 @@ install:
     else
       just --justfile "{{ justfile() }}" libera-pw
     fi
+
+# Build and activate now; asks for nothing, so it runs unattended (`ssh lab just -f home-server/Justfile switch`)
+switch:
+    sudo nixos-rebuild switch --flake "{{ flake }}"
 
 # Build and stage for the next boot; nothing changes until a reboot
 update:

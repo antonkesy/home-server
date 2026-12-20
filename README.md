@@ -196,7 +196,8 @@ Nextcloud's `files_no_background_scan` stops cron from walking the array.
 
 | Recipe                             | What it does                                                         |
 | ---------------------------------- | -------------------------------------------------------------------- |
-| `install`                          | first switch, then the password for `ak`; the one that switches live |
+| `install`                          | first switch, then the password for `ak`                             |
+| `switch`                           | build and activate now; no prompts, the passwords stay as they are   |
 | `update`                           | build and stage for the next boot                                    |
 | `upgrade`                          | bump nixpkgs, then `update`                                          |
 | `build`                            | build without activating                                             |
@@ -229,8 +230,8 @@ Nextcloud's `files_no_background_scan` stops cron from walking the array.
 | `set-{pihole,nextcloud,immich}-pw` | rotate that service's admin password                                 |
 
 `just --list` prints the same. Three things it cannot tell you:
-`update` and `upgrade` only stage the next boot, `install` is the one recipe
-that switches live, and `clean` drops the generations `rollback` needs.
+`update` and `upgrade` only stage the next boot, `switch` (and `install`,
+which also asks for passwords) are the recipes that switch live, and `clean` drops the generations `rollback` needs.
 Garbage collection also runs on its own every Sunday, keeping 30 days.
 
 ### YouTube
