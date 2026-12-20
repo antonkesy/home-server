@@ -1,0 +1,557 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+# home assistant's start page, a sections dashboard by room. made only of
+# cards home assistant ships, so nothing extra is loaded in the browser. it is
+# read-only in the ui ("edit dashboard" is greyed out); change it here.
+#
+# the entity ids are the ones the integrations gave the devices when they
+# were paired. a device paired again gets a new id, with a _2 suffix, and its
+# card then shows "entity not available" until the id here is updated
+
+let
+  cfg = config.services.home-assistant;
+
+  # the dashboard's url path; home assistant wants a dash in it
+  urlPath = "dashboard-home";
+
+  # the devices, by what they are rather than by their ids
+  e = {
+    person = "person.anton_kesy";
+    weather = "weather.forecast_home";
+
+    # living room and bedroom are one room, a wardrobe between them; one
+    # radiator heats both, and the bedroom's sensor reads the air of both
+    ceilingLamp = "light.h60a1";
+    globeLight = "light.kajplats_e27_cws_globe_1055lm";
+    workDesk = "switch.grillplats_plug";
+    workDeskPower = "sensor.grillplats_plug_power";
+    workDeskEnergy = "sensor.grillplats_plug_energy";
+    balconyDoor = "binary_sensor.myggbett_door_window_sensor_door";
+    radiator = "climate.radiator_thermostat_ii_m_2";
+    # measured at the valve, so warmer than the room while it heats
+    radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
+    bedroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_3";
+    bedroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_3";
+
+    kitchenWindow = "binary_sensor.myggbett_door_window_sensor_door_2";
+    kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
+    kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
+
+    # the washing machine's plug is left on; its power says whether it runs
+    washingMachinePower = "sensor.grillplats_plug_power_2";
+    washingMachineEnergy = "sensor.grillplats_plug_energy_2";
+    bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
+    bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
+
+    vacuum = "vacuum.stephan";
+    vacuumMap = "image.stephan_1225";
+  };
+
+  # helpers for the cards used over and over
+  heading = text: icon: badges: {
+    type = "heading";
+    heading = text;
+    inherit icon;
+    badges = map (entity: {
+      type = "entity";
+      inherit entity;
+      show_state = true;
+      show_icon = true;
+    }) badges;
+  };
+  # a small heading inside a section, between groups of cards
+  subheading = text: {
+    type = "heading";
+    heading = text;
+    heading_style = "subtitle";
+  };
+  tile =
+    entity: name: extra:
+    {
+      type = "tile";
+      inherit entity name;
+    }
+    // extra;
+  # shown only while the entity is in the given state
+  onlyWhen = state: entity: [
+    {
+      condition = "state";
+      inherit entity state;
+    }
+  ];
+  onlyUnless = state: entity: [
+    {
+      condition = "state";
+      inherit entity;
+      state_not = state;
+    }
+  ];
+  brightness = [ { type = "light-brightness"; } ];
+  trend = [ { type = "trend-graph"; } ];
+
+  greeting = ''
+    {%- set h = now().hour -%}
+    {%- set name = (state_attr('${e.person}', 'friendly_name') or 'there').split(' ')[0] -%}
+    {%- set lights = states.light | selectattr('state', 'eq', 'on') | list | count -%}
+    {%- set open = [ '${e.balconyDoor}', '${e.kitchenWindow}' ] | select('is_state', 'on') | list | count -%}
+    ## {{ 'Good morning' if 5 <= h < 12 else 'Good afternoon' if 12 <= h < 18 else 'Good evening' if 18 <= h < 23 else 'Good night' }}, {{ name }}
+    {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside,
+    {{ states('${e.bedroomTemp}') | float(0) | round(1) }} °C inside.
+    {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }},
+    {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
+  '';
+
+  home = {
+    title = "Home";
+    path = "home";
+    icon = "mdi:home";
+    type = "sections";
+    max_columns = 4;
+    dense_section_placement = true;
+
+    # along the top; most only appear when something needs a look
+    badges = [
+      {
+        type = "entity";
+        entity = e.person;
+        show_name = false;
+      }
+      {
+        type = "entity";
+        entity = e.weather;
+        state_content = [
+          "state"
+          "temperature"
+        ];
+      }
+      {
+        type = "entity";
+        entity = e.radiator;
+        name = "Heating";
+        state_content = [
+          "hvac_action"
+          "current_temperature"
+        ];
+      }
+      {
+        type = "entity";
+        entity = e.balconyDoor;
+        name = "Balcony door";
+        color = "red";
+        visibility = onlyWhen "on" e.balconyDoor;
+      }
+      {
+        type = "entity";
+        entity = e.kitchenWindow;
+        name = "Kitchen window";
+        color = "red";
+        visibility = onlyWhen "on" e.kitchenWindow;
+      }
+      {
+        type = "entity";
+        entity = e.vacuum;
+        visibility = onlyUnless "docked" e.vacuum;
+      }
+      {
+        type = "entity";
+        entity = "sensor.stephan_vacuum_error";
+        name = "Stephan";
+        color = "red";
+        visibility = onlyUnless "none" "sensor.stephan_vacuum_error";
+      }
+      {
+        type = "entity";
+        entity = "binary_sensor.archer_be550_wan_status";
+        name = "Internet";
+        color = "red";
+        visibility = onlyWhen "off" "binary_sensor.archer_be550_wan_status";
+      }
+    ];
+
+    sections = [
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          {
+            type = "markdown";
+            text_only = true;
+            content = greeting;
+          }
+          {
+            type = "weather-forecast";
+            entity = e.weather;
+            show_current = true;
+            show_forecast = true;
+            forecast_type = "hourly";
+          }
+          # hidden while every battery is above 20 %
+          {
+            type = "entity-filter";
+            title = "Batteries low";
+            entities = [
+              "sensor.radiator_thermostat_ii_m_battery_2"
+              "sensor.timmerflotte_temp_hmd_sensor_battery"
+              "sensor.timmerflotte_temp_hmd_sensor_battery_2"
+              "sensor.timmerflotte_temp_hmd_sensor_battery_3"
+              "sensor.myggbett_door_window_sensor_battery"
+              "sensor.myggbett_door_window_sensor_battery_2"
+              "sensor.bilresa_dual_button_battery_2"
+              "sensor.bilresa_scroll_wheel_battery"
+            ];
+            state_filter = [
+              {
+                operator = "<";
+                value = 20;
+              }
+            ];
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Living Room & Bedroom" "mdi:sofa" [
+            e.bedroomTemp
+            e.bedroomHumidity
+          ])
+          (tile e.ceilingLamp "Ceiling Lamp" { features = brightness; })
+          (tile e.globeLight "Globe Light" { features = brightness; })
+          (tile e.workDesk "Work Desk" { icon = "mdi:desk"; })
+          (tile e.balconyDoor "Balcony Door" { })
+          {
+            type = "thermostat";
+            entity = e.radiator;
+            name = "Radiator";
+            features = [
+              {
+                type = "climate-hvac-modes";
+                hvac_modes = [
+                  "heat"
+                  "off"
+                ];
+              }
+            ];
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Kitchen" "mdi:stove" [
+            e.kitchenTemp
+            e.kitchenHumidity
+          ])
+          (tile e.kitchenWindow "Left Window" { })
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Bathroom" "mdi:bathtub" [
+            e.bathroomTemp
+            e.bathroomHumidity
+          ])
+          # the plug's switch is left out on purpose: a tap would cut a wash
+          (tile e.washingMachinePower "Washing Machine" {
+            icon = "mdi:washing-machine";
+            features = trend;
+          })
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Stephan" "mdi:robot-vacuum" [
+            "sensor.stephan_battery"
+          ])
+          (tile e.vacuum "Stephan" {
+            state_content = [
+              "state"
+              "fan_speed"
+            ];
+            features = [
+              {
+                type = "vacuum-commands";
+                commands = [
+                  "start_pause"
+                  "stop"
+                  "return_home"
+                ];
+              }
+            ];
+          })
+          (tile "select.stephan_cleaning_mode" "Mode" {
+            features = [ { type = "select-options"; } ];
+          })
+          # while a run is on
+          (tile "sensor.stephan_cleaning_progress" "Progress" {
+            visibility = onlyWhen "on" "binary_sensor.stephan_cleaning";
+          })
+          (tile "sensor.stephan_current_room" "Room" {
+            visibility = onlyWhen "on" "binary_sensor.stephan_cleaning";
+          })
+          # what needs a hand at the dock
+          (tile "binary_sensor.stephan_water_shortage" "Water low" {
+            visibility = onlyWhen "on" "binary_sensor.stephan_water_shortage";
+          })
+          (tile "binary_sensor.stephan_dock_clean_water_box" "Clean water tank" {
+            visibility = onlyWhen "on" "binary_sensor.stephan_dock_clean_water_box";
+          })
+          (tile "binary_sensor.stephan_dock_dirty_water_box" "Dirty water tank" {
+            visibility = onlyWhen "on" "binary_sensor.stephan_dock_dirty_water_box";
+          })
+          (tile "sensor.stephan_vacuum_error" "Error" {
+            visibility = onlyUnless "none" "sensor.stephan_vacuum_error";
+          })
+          (tile "sensor.stephan_dock_dock_error" "Dock error" {
+            visibility = onlyUnless "ok" "sensor.stephan_dock_dock_error";
+          })
+          {
+            type = "picture-entity";
+            entity = e.vacuumMap;
+            show_name = false;
+            show_state = false;
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          (heading "Climate" "mdi:thermometer" [ ])
+          {
+            type = "history-graph";
+            title = "Temperature";
+            hours_to_show = 24;
+            entities = [
+              {
+                entity = e.bedroomTemp;
+                name = "Living Room & Bedroom";
+              }
+              {
+                entity = e.kitchenTemp;
+                name = "Kitchen";
+              }
+              {
+                entity = e.bathroomTemp;
+                name = "Bathroom";
+              }
+              {
+                entity = e.radiatorTemp;
+                name = "Radiator";
+              }
+            ];
+          }
+          {
+            type = "history-graph";
+            title = "Humidity";
+            hours_to_show = 24;
+            entities = [
+              {
+                entity = e.bedroomHumidity;
+                name = "Living Room & Bedroom";
+              }
+              {
+                entity = e.kitchenHumidity;
+                name = "Kitchen";
+              }
+              {
+                entity = e.bathroomHumidity;
+                name = "Bathroom";
+              }
+            ];
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Energy" "mdi:flash" [ ])
+          (tile e.workDeskPower "Work Desk" { features = trend; })
+          {
+            type = "statistics-graph";
+            title = "Per day";
+            chart_type = "bar";
+            period = "day";
+            days_to_show = 7;
+            stat_types = [ "change" ];
+            entities = [
+              {
+                entity = e.workDeskEnergy;
+                name = "Work Desk";
+              }
+              {
+                entity = e.washingMachineEnergy;
+                name = "Washing Machine";
+              }
+            ];
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Shopping List" "mdi:cart" [ ])
+          {
+            type = "todo-list";
+            entity = "todo.shopping_list";
+            hide_completed = true;
+          }
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Network" "mdi:router-wireless" [
+            "binary_sensor.archer_be550_wan_status"
+          ])
+          (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
+          (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
+        ];
+      }
+    ];
+  };
+
+  # the things looked at now and then rather than every day
+  maintenance = {
+    title = "Maintenance";
+    path = "maintenance";
+    icon = "mdi:wrench";
+    type = "sections";
+    max_columns = 4;
+    sections = [
+      {
+        type = "grid";
+        cards = [
+          (heading "Batteries" "mdi:battery" [ ])
+          (tile "sensor.radiator_thermostat_ii_m_battery_2" "Radiator" { })
+          (tile "sensor.timmerflotte_temp_hmd_sensor_battery_3" "Bedroom sensor" { })
+          (tile "sensor.timmerflotte_temp_hmd_sensor_battery" "Kitchen sensor" { })
+          (tile "sensor.timmerflotte_temp_hmd_sensor_battery_2" "Bathroom sensor" { })
+          (tile "sensor.myggbett_door_window_sensor_battery" "Balcony door" { })
+          (tile "sensor.myggbett_door_window_sensor_battery_2" "Kitchen window" { })
+          (tile "sensor.bilresa_dual_button_battery_2" "Room switch" { })
+          (tile "sensor.bilresa_scroll_wheel_battery" "Scroll wheel" { })
+          (tile "sensor.stephan_battery" "Stephan" { })
+          (tile "sensor.pixel_9a_battery_level" "Pixel 9a" { })
+        ];
+      }
+      {
+        type = "grid";
+        cards = [
+          (heading "Stephan" "mdi:robot-vacuum" [ ])
+          (tile "sensor.stephan_main_brush_time_left" "Main brush" { })
+          (tile "sensor.stephan_side_brush_time_left" "Side brush" { })
+          (tile "sensor.stephan_filter_time_left" "Filter" { })
+          (tile "sensor.stephan_sensor_time_left" "Sensors" { })
+          (tile "sensor.stephan_dock_strainer_time_left" "Dock strainer" { })
+          (subheading "Dock")
+          (tile "switch.stephan_dock_dust_emptying" "Dust emptying" { })
+          (tile "switch.stephan_dock_mop_washing" "Mop washing" { })
+          (tile "switch.stephan_dock_mop_drying" "Mop drying" { })
+          (tile "switch.stephan_do_not_disturb" "Do not disturb" { })
+          (subheading "Last run")
+          (tile "sensor.stephan_last_clean_end" "Finished" { })
+          (tile "sensor.stephan_cleaning_area" "Area" { })
+          (tile "sensor.stephan_total_cleaning_count" "Runs" { })
+        ];
+      }
+      {
+        type = "grid";
+        cards = [
+          (heading "Updates" "mdi:update" [ ])
+          # only the devices with an update waiting
+          {
+            type = "entity-filter";
+            card.type = "entities";
+            entities = [
+              "update.radiator_thermostat_ii_m_firmware_2"
+              "update.timmerflotte_temp_hmd_sensor_firmware"
+              "update.timmerflotte_temp_hmd_sensor_firmware_2"
+              "update.timmerflotte_temp_hmd_sensor_firmware_3"
+              "update.myggbett_door_window_sensor_firmware"
+              "update.myggbett_door_window_sensor_firmware_2"
+              "update.bilresa_dual_button_firmware_2"
+              "update.bilresa_scroll_wheel_firmware"
+              "update.grillplats_plug_firmware"
+              "update.grillplats_plug_firmware_2"
+              "update.h60a1_firmware"
+              "update.kajplats_e27_cws_globe_1055lm_firmware"
+            ];
+            state_filter = [ "on" ];
+            show_empty = true;
+          }
+          (subheading "Backup")
+          (tile "sensor.backup_last_successful_automatic_backup" "Last backup" { })
+          (tile "sensor.backup_next_scheduled_automatic_backup" "Next backup" { })
+        ];
+      }
+      {
+        type = "grid";
+        cards = [
+          (heading "Automations" "mdi:robot" [ ])
+          (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
+          (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
+          (subheading "Sun")
+          (tile "sensor.sun_next_rising" "Sunrise" { })
+          (tile "sensor.sun_next_setting" "Sunset" { })
+        ];
+      }
+    ];
+  };
+
+  # the page a browser lands on, for everyone who has not picked another in
+  # their profile. the frontend keeps it in this store, next to the onboarding
+  # flags; only the one key is set, the rest is left as it is
+  setDefault = pkgs.writeShellScript "hass-default-dashboard" ''
+    f="${cfg.configDir}/.storage/frontend.system_data"
+    if [ -s "$f" ]; then
+      ${lib.getExe pkgs.jq} --arg p ${urlPath} '.data.core.default_panel = $p' "$f" > "$f.new"
+    else
+      ${lib.getExe pkgs.jq} -n --arg p ${urlPath} \
+        '{version: 1, minor_version: 1, key: "frontend.system_data", data: {core: {default_panel: $p}}}' > "$f.new"
+    fi
+    mv "$f.new" "$f"
+  '';
+in
+{
+  services.home-assistant = {
+    lovelaceConfig = {
+      title = "Home";
+      views = [
+        home
+        maintenance
+      ];
+    };
+    # in place of the module's own entry at /nixos-lovelace. not titled home:
+    # that is the frontend's built-in area page, also in the sidebar
+    config.lovelace.dashboards = {
+      nixos-lovelace = null;
+      ${urlPath} = {
+        mode = "yaml";
+        filename = "ui-lovelace.yaml";
+        title = "Overview";
+        icon = "mdi:home-variant";
+        show_in_sidebar = true;
+      };
+    };
+  };
+
+  systemd.services.home-assistant.preStart = lib.mkAfter ''
+    ${setDefault}
+  '';
+}

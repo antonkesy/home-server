@@ -16,6 +16,7 @@
     ./modules/bookorbit.nix
     ./modules/bluetooth.nix
     ./modules/home-assistant.nix
+    ./modules/home-assistant-dashboard.nix
     ./modules/immich.nix
     ./modules/jellyfin.nix
     ./modules/matter.nix
