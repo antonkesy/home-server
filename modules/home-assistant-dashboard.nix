@@ -94,16 +94,51 @@ let
   brightness = [ { type = "light-brightness"; } ];
   trend = [ { type = "trend-graph"; } ];
 
+  # the devices on batteries someone has to change; the vacuum and the phone
+  # charge themselves
+  batteries = [
+    {
+      entity = "sensor.radiator_thermostat_ii_m_battery_2";
+      name = "Radiator";
+    }
+    {
+      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_3";
+      name = "Bedroom sensor";
+    }
+    {
+      entity = "sensor.timmerflotte_temp_hmd_sensor_battery";
+      name = "Kitchen sensor";
+    }
+    {
+      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_2";
+      name = "Bathroom sensor";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery";
+      name = "Balcony door";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery_2";
+      name = "Kitchen window";
+    }
+    {
+      entity = "sensor.bilresa_dual_button_battery_2";
+      name = "Room switch";
+    }
+    {
+      entity = "sensor.bilresa_scroll_wheel_battery";
+      name = "Scroll wheel";
+    }
+  ];
+
+  # markdown here turns every line break into one, so a paragraph is one line
   greeting = ''
     {%- set h = now().hour -%}
     {%- set name = (state_attr('${e.person}', 'friendly_name') or 'there').split(' ')[0] -%}
     {%- set lights = states.light | selectattr('state', 'eq', 'on') | list | count -%}
     {%- set open = [ '${e.balconyDoor}', '${e.kitchenWindow}' ] | select('is_state', 'on') | list | count -%}
     ## {{ 'Good morning' if 5 <= h < 12 else 'Good afternoon' if 12 <= h < 18 else 'Good evening' if 18 <= h < 23 else 'Good night' }}, {{ name }}
-    {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside,
-    {{ states('${e.bedroomTemp}') | float(0) | round(1) }} °C inside.
-    {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }},
-    {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
+    {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside, {{ states('${e.bedroomTemp}') | float(0) | round(1) }} °C inside. {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }}, {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
   '';
 
   home = {
@@ -190,28 +225,22 @@ let
             show_forecast = true;
             forecast_type = "hourly";
           }
-          # hidden while every battery is above 20 %
-          {
-            type = "entity-filter";
-            title = "Batteries low";
-            entities = [
-              "sensor.radiator_thermostat_ii_m_battery_2"
-              "sensor.timmerflotte_temp_hmd_sensor_battery"
-              "sensor.timmerflotte_temp_hmd_sensor_battery_2"
-              "sensor.timmerflotte_temp_hmd_sensor_battery_3"
-              "sensor.myggbett_door_window_sensor_battery"
-              "sensor.myggbett_door_window_sensor_battery_2"
-              "sensor.bilresa_dual_button_battery_2"
-              "sensor.bilresa_scroll_wheel_battery"
-            ];
-            state_filter = [
+          # one tile per battery below 20 %, none while all are fine; an
+          # entity-filter card left an empty box in the section when empty
+        ]
+        ++ map (
+          b:
+          tile b.entity b.name {
+            color = "red";
+            visibility = [
               {
-                operator = "<";
-                value = 20;
+                condition = "numeric_state";
+                inherit (b) entity;
+                below = 20;
               }
             ];
           }
-        ];
+        ) batteries;
       }
 
       {
@@ -438,14 +467,9 @@ let
         type = "grid";
         cards = [
           (heading "Batteries" "mdi:battery" [ ])
-          (tile "sensor.radiator_thermostat_ii_m_battery_2" "Radiator" { })
-          (tile "sensor.timmerflotte_temp_hmd_sensor_battery_3" "Bedroom sensor" { })
-          (tile "sensor.timmerflotte_temp_hmd_sensor_battery" "Kitchen sensor" { })
-          (tile "sensor.timmerflotte_temp_hmd_sensor_battery_2" "Bathroom sensor" { })
-          (tile "sensor.myggbett_door_window_sensor_battery" "Balcony door" { })
-          (tile "sensor.myggbett_door_window_sensor_battery_2" "Kitchen window" { })
-          (tile "sensor.bilresa_dual_button_battery_2" "Room switch" { })
-          (tile "sensor.bilresa_scroll_wheel_battery" "Scroll wheel" { })
+        ]
+        ++ map (b: tile b.entity b.name { }) batteries
+        ++ [
           (tile "sensor.stephan_battery" "Stephan" { })
           (tile "sensor.pixel_9a_battery_level" "Pixel 9a" { })
         ];
