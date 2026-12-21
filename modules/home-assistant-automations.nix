@@ -18,10 +18,9 @@ let
     data.hvac_mode = mode;
   };
 
-  # the bed wheel: a setting per light. pressed, the light toggles; turned,
-  # its brightness changes. pressed twice, turning changes its warmth
-  # instead, for as long as the wheel keeps turning with no pause longer than
-  # warmthWindow. setting 3 is free
+  # the bed wheel: a setting per light. a single click moves the wheel on
+  # to its next setting, so it does nothing here; pressed twice, the light
+  # toggles; turned, its brightness changes. setting 3 is free
   wheelLights = [
     {
       light = e.ceilingLamp;
@@ -32,27 +31,14 @@ let
       name = "Globe Light";
     }
   ];
-  # per step turned
-  brightnessStep = 5; # percent
-  warmthStep = 150; # kelvin
-  warmthWindow = "00:00:04";
-
-  warmthTimer = n: "timer.bed_wheel_warmth_${toString n}";
+  # per step turned, in percent
+  brightnessStep = 5;
 
   wheelSetting =
     n:
     { light, name }:
     let
       wheel = builtins.elemAt e.bedWheel (n - 1);
-      timer = warmthTimer n;
-      is = id: {
-        condition = "trigger";
-        inherit id;
-      };
-      turned = [
-        "clockwise"
-        "counterclockwise"
-      ];
     in
     {
       id = "bed_wheel_setting_${toString n}";
@@ -87,20 +73,12 @@ let
       ];
       actions = [
         {
-          variables = {
-            event = "{{ trigger.to_state.attributes.event_type }}";
-            steps = "{{ trigger.to_state.attributes.event_type | replace('multi_press_', '') | int(1) }}";
-            direction = "{{ 1 if trigger.id == 'clockwise' else -1 }}";
-          };
-        }
-        {
           choose = [
             {
               conditions = [
-                (is "press")
                 {
                   condition = "template";
-                  value_template = "{{ event == 'multi_press_1' }}";
+                  value_template = "{{ trigger.id == 'press' and trigger.to_state.attributes.event_type == 'multi_press_2' }}";
                 }
               ];
               sequence = [
@@ -110,66 +88,24 @@ let
                 }
               ];
             }
+            # brightness, clockwise brighter, a step per multi_press_<n>;
+            # turned up, an off light comes on, turned down to nothing, it
+            # goes off
             {
               conditions = [
-                (is "press")
                 {
-                  condition = "template";
-                  value_template = "{{ event == 'multi_press_2' }}";
+                  condition = "trigger";
+                  id = [
+                    "clockwise"
+                    "counterclockwise"
+                  ];
                 }
-              ];
-              sequence = [
-                {
-                  action = "timer.start";
-                  target.entity_id = timer;
-                }
-              ];
-            }
-            # warmth: clockwise warmer, so fewer kelvin; kept within what the
-            # light can do, and no lower than 2000 K, as the ceiling lamp
-            # reports a minimum of 15 K
-            {
-              conditions = [
-                (is turned)
-                {
-                  condition = "state";
-                  entity_id = timer;
-                  state = "active";
-                }
-                {
-                  condition = "state";
-                  entity_id = light;
-                  state = "on";
-                }
-              ];
-              sequence = [
-                # the window starts over with every step
-                {
-                  action = "timer.start";
-                  target.entity_id = timer;
-                }
-                {
-                  action = "light.turn_on";
-                  target.entity_id = light;
-                  data.color_temp_kelvin = ''
-                    {%- set lo = [state_attr('${light}', 'min_color_temp_kelvin') | int(2000), 2000] | max -%}
-                    {%- set hi = state_attr('${light}', 'max_color_temp_kelvin') | int(6500) -%}
-                    {%- set k = state_attr('${light}', 'color_temp_kelvin') | int(3000) -%}
-                    {{ [[k - direction * steps * ${toString warmthStep}, lo] | max, hi] | min }}'';
-                }
-              ];
-            }
-            # brightness; turned up, an off light comes on, turned down to
-            # nothing, it goes off
-            {
-              conditions = [
-                (is turned)
               ];
               sequence = [
                 {
                   action = "light.turn_on";
                   target.entity_id = light;
-                  data.brightness_step_pct = "{{ direction * steps * ${toString brightnessStep} }}";
+                  data.brightness_step_pct = "{{ (1 if trigger.id == 'clockwise' else -1) * (trigger.to_state.attributes.event_type | replace('multi_press_', '') | int(1)) * ${toString brightnessStep} }}";
                 }
               ];
             }
@@ -187,17 +123,6 @@ in
       name = "Radiator off for balcony door";
       icon = "mdi:radiator-off";
     };
-
-    # the bed wheel's warmth windows, one per setting
-    timer = builtins.listToAttrs (
-      builtins.genList (i: {
-        name = "bed_wheel_warmth_${toString (i + 1)}";
-        value = {
-          name = "Bed wheel setting ${toString (i + 1)} warmth";
-          duration = warmthWindow;
-        };
-      }) (builtins.length wheelLights)
-    );
 
     "automation nixos" = [
       {
