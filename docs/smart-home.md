@@ -40,12 +40,9 @@ instead, read-only in the UI:
   meantime. The helper _Radiator off for balcony door_ remembers that it was
   turned off, even across a restart.
 - **Bed wheel**: the scroll wheel by the bed, setting 1 the ceiling lamp,
-  setting 2 the globe light, setting 3 free. Turning changes the light's
-  brightness (clockwise brighter), or in warmth mode its warmth (clockwise
-  warmer); a click switches between the two, a double click toggles the
-  light. Each setting keeps its mode, shown by the helper _Bed wheel setting
-  n warmth_. An off light is always turned by brightness, so turning up
-  switches it on in either mode.
+  setting 2 the globe light, setting 3 free. Turning dims the light
+  (clockwise brighter; turned up, an off light comes on), a double click
+  toggles it; a single click does nothing.
 
 ## Matter
 
