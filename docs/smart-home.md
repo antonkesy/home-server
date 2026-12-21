@@ -35,8 +35,10 @@ state. A few are declared in `modules/home-assistant-automations.nix`
 instead, read-only in the UI:
 
 - **Radiator off while balcony door open**: the balcony door open for a
-  minute turns the radiator off, if it was heating when the door opened. It
-  is not turned back on when the door closes.
+  minute turns the radiator off, if it was heating when the door opened.
+  Closing the door turns it back on, unless someone has turned it on in the
+  meantime. The helper _Radiator off for balcony door_ remembers that it was
+  turned off, even across a restart.
 
 ## Matter
 

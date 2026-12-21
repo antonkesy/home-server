@@ -496,7 +496,7 @@ let
           (heading "Automations" "mdi:robot" [ ])
           (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
           (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
-          (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off" { })
+          (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off & on" { })
           (subheading "Sun")
           (tile "sensor.sun_next_rising" "Sunrise" { })
           (tile "sensor.sun_next_setting" "Sunset" { })
