@@ -24,9 +24,19 @@ from cards Home Assistant ships:
 
 It is the default for everyone who has not picked another dashboard in their
 profile; the module writes that into `.storage/frontend.system_data` on every
-start. Entities are listed by id at the top of the module: a device paired
-again gets a new id (`_2`), and its card says _entity not available_ until the
-id there is updated.
+start. Entities are listed by id in `modules/home-assistant-entities.nix`: a
+device paired again gets a new id (`_2`), and its card says _entity not
+available_ until the id there is updated.
+
+## Automations
+
+Automations made in the UI go to `automations.yaml` in Home Assistant's
+state. A few are declared in `modules/home-assistant-automations.nix`
+instead, read-only in the UI:
+
+- **Radiator off while balcony door open**: the balcony door open for a
+  minute turns the radiator off, if it was heating when the door opened. It
+  is not turned back on when the door closes.
 
 ## Matter
 

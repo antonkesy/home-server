@@ -7,11 +7,8 @@
 
 # home assistant's start page, a sections dashboard by room. made only of
 # cards home assistant ships, so nothing extra is loaded in the browser. it is
-# read-only in the ui ("edit dashboard" is greyed out); change it here.
-#
-# the entity ids are the ones the integrations gave the devices when they
-# were paired. a device paired again gets a new id, with a _2 suffix, and its
-# card then shows "entity not available" until the id here is updated
+# read-only in the ui ("edit dashboard" is greyed out); change it here. the
+# devices' ids are in home-assistant-entities.nix
 
 let
   cfg = config.services.home-assistant;
@@ -19,38 +16,7 @@ let
   # the dashboard's url path; home assistant wants a dash in it
   urlPath = "dashboard-home";
 
-  # the devices, by what they are rather than by their ids
-  e = {
-    person = "person.anton_kesy";
-    weather = "weather.forecast_home";
-
-    # living room and bedroom are one room, a wardrobe between them; one
-    # radiator heats both, and the bedroom's sensor reads the air of both
-    ceilingLamp = "light.h60a1";
-    globeLight = "light.kajplats_e27_cws_globe_1055lm";
-    workDesk = "switch.grillplats_plug";
-    workDeskPower = "sensor.grillplats_plug_power";
-    workDeskEnergy = "sensor.grillplats_plug_energy";
-    balconyDoor = "binary_sensor.myggbett_door_window_sensor_door";
-    radiator = "climate.radiator_thermostat_ii_m_2";
-    # measured at the valve, so warmer than the room while it heats
-    radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
-    bedroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_3";
-    bedroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_3";
-
-    kitchenWindow = "binary_sensor.myggbett_door_window_sensor_door_2";
-    kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
-    kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
-
-    # the washing machine's plug is left on; its power says whether it runs
-    washingMachinePower = "sensor.grillplats_plug_power_2";
-    washingMachineEnergy = "sensor.grillplats_plug_energy_2";
-    bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
-    bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
-
-    vacuum = "vacuum.stephan";
-    vacuumMap = "image.stephan_1225";
-  };
+  e = import ./home-assistant-entities.nix;
 
   # helpers for the cards used over and over
   heading = text: icon: badges: {
@@ -530,6 +496,7 @@ let
           (heading "Automations" "mdi:robot" [ ])
           (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
           (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
+          (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off" { })
           (subheading "Sun")
           (tile "sensor.sun_next_rising" "Sunrise" { })
           (tile "sensor.sun_next_setting" "Sunset" { })
