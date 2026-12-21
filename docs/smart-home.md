@@ -42,8 +42,12 @@ instead, read-only in the UI:
 - **Bed wheel**: the scroll wheel by the bed, setting 1 the ceiling lamp,
   setting 2 the globe light, setting 3 free. Turning dims the light
   (clockwise brighter; turned up, an off light comes on), a click toggles
-  it. The wheel reports a turn about half a second after it stops, so the
-  light lags a little behind it.
+  it. A turn is read from the wheel's _Current switch position_ sensors,
+  which say at once that it turns and then every half second while it
+  does, so it is a 10 % step per half second, however fast the wheel goes.
+  Its own turn events come only after it stops, and are dropped by Home
+  Assistant above 8 steps. The sensors come disabled; the module enables
+  them on every start.
 
 ## Matter
 

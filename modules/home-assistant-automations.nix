@@ -2,7 +2,15 @@
 # (automations.yaml, modules/home-assistant.nix). these are read-only in the
 # ui; change them here. each has an id, so its traces are kept
 
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
 let
+  cfg = config.services.home-assistant;
   e = import ./home-assistant-entities.nix;
 
   radiatorPaused = "input_boolean.radiator_off_balcony_door";
@@ -19,10 +27,9 @@ let
   };
 
   # the bed wheel: a setting per light. turned, it changes the light's
-  # brightness; a click toggles the light. setting 3 is free. the wheel
-  # sends a turn's steps in one go, about half a second after it stops, and
-  # a click only once the time for a second one has passed; the light
-  # follows from there
+  # brightness, a step at the start of a turn and one every half second
+  # while it goes on, however fast; a click toggles the light, once the time
+  # for a second click has passed. setting 3 is free
   wheelLights = [
     {
       light = e.ceilingLamp;
@@ -33,8 +40,8 @@ let
       name = "Globe Light";
     }
   ];
-  # per step turned, in percent
-  brightnessStep = 5;
+  # per step, in percent
+  brightnessStep = 10;
 
   wheelSetting =
     n:
@@ -58,9 +65,9 @@ let
     {
       id = "bed_wheel_setting_${toString n}";
       alias = "Bed wheel setting ${toString n} → ${name}";
-      # a turn comes as several events in a row; none is dropped
+      # a turn is a step every half second; none is dropped
       mode = "queued";
-      max = 20;
+      max = 10;
       triggers = [
         {
           id = "press";
@@ -71,11 +78,15 @@ let
           id = "clockwise";
           trigger = "state";
           entity_id = wheel.clockwise;
+          from = "0";
+          to = "1";
         }
         {
           id = "counterclockwise";
           trigger = "state";
           entity_id = wheel.counterclockwise;
+          from = "0";
+          to = "1";
         }
       ];
       # an event entity's state is the time of its last event; the change to
@@ -83,16 +94,10 @@ let
       conditions = [
         {
           condition = "template";
-          value_template = "{{ trigger.from_state is not none and trigger.from_state.state != 'unavailable' and trigger.to_state.state not in ['unavailable', 'unknown'] }}";
+          value_template = "{{ trigger.id != 'press' or (trigger.from_state is not none and trigger.from_state.state != 'unavailable' and trigger.to_state.state not in ['unavailable', 'unknown']) }}";
         }
       ];
       actions = [
-        {
-          variables = {
-            # the steps turned, negative counterclockwise
-            steps = "{{ (1 if trigger.id == 'clockwise' else -1) * (trigger.to_state.attributes.event_type | replace('multi_press_', '') | int(1)) }}";
-          };
-        }
         {
           choose = [
             {
@@ -112,7 +117,7 @@ let
                 {
                   action = "light.turn_on";
                   target.entity_id = light;
-                  data.brightness_step_pct = "{{ steps * ${toString brightnessStep} }}";
+                  data.brightness_step_pct = "{{ (1 if trigger.id == 'clockwise' else -1) * ${toString brightnessStep} }}";
                 }
               ];
             }
@@ -120,8 +125,28 @@ let
         }
       ];
     };
+
+  # the position sensors the wheel's turns are read from come disabled; they
+  # are enabled on every start, in the entity registry, for the settings in
+  # use (a sensor that is not there yet is left to the integration)
+  wheelSensors = builtins.concatMap (w: [
+    w.clockwise
+    w.counterclockwise
+  ]) (lib.take (builtins.length wheelLights) e.bedWheel);
+  enableWheelSensors = pkgs.writeShellScript "hass-enable-wheel-sensors" ''
+    f="${cfg.configDir}/.storage/core.entity_registry"
+    [ -s "$f" ] || exit 0
+    ${lib.getExe pkgs.jq} --argjson ids '${builtins.toJSON wheelSensors}' \
+      '.data.entities |= map(if (.entity_id | IN($ids[])) and .disabled_by == "integration" then .disabled_by = null else . end)' \
+      "$f" > "$f.new"
+    mv "$f.new" "$f"
+  '';
 in
 {
+  systemd.services.home-assistant.preStart = lib.mkAfter ''
+    ${enableWheelSensors}
+  '';
+
   services.home-assistant.config = {
     # on while the radiator is off because the balcony door stands open; it
     # lasts a restart (no initial value), so the door closed after one still

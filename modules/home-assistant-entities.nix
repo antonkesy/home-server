@@ -24,14 +24,17 @@
   bedroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_3";
   # the scroll wheel by the bed, one entry per setting (the dots on its
   # front). each setting is three buttons to matter: turned one way, the
-  # other way, and pressed. a turn comes as multi_press_<n>, n the steps
-  # turned; a press as multi_press_<n>, n the clicks. paired a second time,
-  # hence the _2
+  # other way, and pressed. a press comes as an event, multi_press_<n> with n
+  # the clicks. a turn is read from the buttons' current position sensors
+  # (disabled until enabled, see home-assistant-automations.nix): each goes
+  # to 1 as the turn starts and again every half second while it lasts. the
+  # turn's own event, the steps counted once it stops, comes late and is
+  # dropped above 8 steps. paired a second time, hence the _2
   bedWheel =
     map
       (first: {
-        clockwise = "event.bilresa_scroll_wheel_button_${toString first}_2";
-        counterclockwise = "event.bilresa_scroll_wheel_button_${toString (first + 1)}_2";
+        clockwise = "sensor.bilresa_scroll_wheel_current_switch_position_${toString first}_2";
+        counterclockwise = "sensor.bilresa_scroll_wheel_current_switch_position_${toString (first + 1)}_2";
         press = "event.bilresa_scroll_wheel_button_${toString (first + 2)}_2";
       })
       [
