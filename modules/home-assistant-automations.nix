@@ -116,7 +116,9 @@ let
             }
             # warmth: clockwise warmer, so fewer kelvin; kept within what the
             # light can do, and no lower than 2000 K, as the ceiling lamp
-            # reports a minimum of 15 K. only on a light that is on
+            # reports a minimum of 15 K. only on a light that is on: an off
+            # one is turned by brightness, in either mode, so turned up it
+            # comes on
             {
               conditions = [
                 turned
@@ -125,13 +127,13 @@ let
                   entity_id = warmth;
                   state = "on";
                 }
-              ];
-              sequence = [
                 {
                   condition = "state";
                   entity_id = light;
                   state = "on";
                 }
+              ];
+              sequence = [
                 {
                   action = "light.turn_on";
                   target.entity_id = light;

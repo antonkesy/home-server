@@ -44,7 +44,8 @@ instead, read-only in the UI:
   brightness (clockwise brighter), or in warmth mode its warmth (clockwise
   warmer); a click switches between the two, a double click toggles the
   light. Each setting keeps its mode, shown by the helper _Bed wheel setting
-  n warmth_.
+  n warmth_. An off light is always turned by brightness, so turning up
+  switches it on in either mode.
 
 ## Matter
 
