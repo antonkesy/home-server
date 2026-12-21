@@ -497,6 +497,8 @@ let
           (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
           (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
           (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off & on" { })
+          (tile "automation.bed_wheel_setting_1_ceiling_lamp" "Bed wheel 1 → Ceiling Lamp" { })
+          (tile "automation.bed_wheel_setting_2_globe_light" "Bed wheel 2 → Globe Light" { })
           (subheading "Sun")
           (tile "sensor.sun_next_rising" "Sunrise" { })
           (tile "sensor.sun_next_setting" "Sunset" { })

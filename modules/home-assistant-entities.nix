@@ -22,6 +22,22 @@
   radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
   bedroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_3";
   bedroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_3";
+  # the scroll wheel by the bed, one entry per setting (the dots on its
+  # front). each setting is three buttons to matter: turned one way, the
+  # other way, and pressed. a turn comes as multi_press_<n>, n the steps
+  # turned; a press as multi_press_<n>, n the clicks
+  bedWheel =
+    map
+      (first: {
+        clockwise = "event.bilresa_scroll_wheel_button_${toString first}";
+        counterclockwise = "event.bilresa_scroll_wheel_button_${toString (first + 1)}";
+        press = "event.bilresa_scroll_wheel_button_${toString (first + 2)}";
+      })
+      [
+        1
+        4
+        7
+      ];
 
   kitchenWindow = "binary_sensor.myggbett_door_window_sensor_door_2";
   kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
