@@ -14,11 +14,12 @@ from cards Home Assistant ships:
 
 - **Home**: a greeting with the weather and what is on or open, the forecast,
   one section per room (lights, plugs, doors and windows, the radiator,
-  temperature and humidity), Stephan the vacuum with its map, 24-hour
-  climate graphs, energy per day, the shopping list and the router. Badges
-  along the top only appear when something needs a look - a door or window
-  open, the vacuum off its dock or stuck, the internet down - and a _Batteries
-  low_ card only below 20 %.
+  temperature and humidity), Stephan the vacuum with its map, 24-hour climate
+  graphs (temperature, humidity and the dew point worked out from both,
+  `modules/home-assistant-sensors.nix`), energy per day, the shopping list and
+  the router. Badges along the top only appear when something needs a look - a
+  door or window open, the vacuum off its dock or stuck, the internet down -
+  and a _Batteries low_ card only below 20 %.
 - **Maintenance**: every battery, the vacuum's brushes and filters and its
   dock, pending firmware updates, backups, the automations.
 

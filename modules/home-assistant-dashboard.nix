@@ -367,6 +367,27 @@ let
               }
             ];
           }
+          # close to the temperature of a cold window or wall, water
+          # condenses there
+          {
+            type = "history-graph";
+            title = "Dew point";
+            hours_to_show = 24;
+            entities = [
+              {
+                entity = e.bedroomDewPoint;
+                name = "Living Room & Bedroom";
+              }
+              {
+                entity = e.kitchenDewPoint;
+                name = "Kitchen";
+              }
+              {
+                entity = e.bathroomDewPoint;
+                name = "Bathroom";
+              }
+            ];
+          }
         ];
       }
 

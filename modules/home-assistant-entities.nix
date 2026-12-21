@@ -53,6 +53,12 @@
   bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
   bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
 
+  # worked out from the temperature and humidity of each room
+  # (home-assistant-sensors.nix); their ids come from the names there
+  bedroomDewPoint = "sensor.bedroom_dew_point";
+  kitchenDewPoint = "sensor.kitchen_dew_point";
+  bathroomDewPoint = "sensor.bathroom_dew_point";
+
   vacuum = "vacuum.stephan";
   vacuumMap = "image.stephan_1225";
 }
