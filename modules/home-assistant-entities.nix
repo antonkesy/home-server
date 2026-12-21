@@ -25,13 +25,14 @@
   # the scroll wheel by the bed, one entry per setting (the dots on its
   # front). each setting is three buttons to matter: turned one way, the
   # other way, and pressed. a turn comes as multi_press_<n>, n the steps
-  # turned; a press as multi_press_<n>, n the clicks
+  # turned; a press as multi_press_<n>, n the clicks. paired a second time,
+  # hence the _2
   bedWheel =
     map
       (first: {
-        clockwise = "event.bilresa_scroll_wheel_button_${toString first}";
-        counterclockwise = "event.bilresa_scroll_wheel_button_${toString (first + 1)}";
-        press = "event.bilresa_scroll_wheel_button_${toString (first + 2)}";
+        clockwise = "event.bilresa_scroll_wheel_button_${toString first}_2";
+        counterclockwise = "event.bilresa_scroll_wheel_button_${toString (first + 1)}_2";
+        press = "event.bilresa_scroll_wheel_button_${toString (first + 2)}_2";
       })
       [
         1

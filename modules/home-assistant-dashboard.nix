@@ -92,7 +92,7 @@ let
       name = "Room switch";
     }
     {
-      entity = "sensor.bilresa_scroll_wheel_battery";
+      entity = "sensor.bilresa_scroll_wheel_battery_2";
       name = "Scroll wheel";
     }
   ];
@@ -476,7 +476,7 @@ let
               "update.myggbett_door_window_sensor_firmware"
               "update.myggbett_door_window_sensor_firmware_2"
               "update.bilresa_dual_button_firmware_2"
-              "update.bilresa_scroll_wheel_firmware"
+              "update.bilresa_scroll_wheel_firmware_2"
               "update.grillplats_plug_firmware"
               "update.grillplats_plug_firmware_2"
               "update.h60a1_firmware"
