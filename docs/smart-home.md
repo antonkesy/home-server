@@ -41,8 +41,9 @@ instead, read-only in the UI:
   turned off, even across a restart.
 - **Bed wheel**: the scroll wheel by the bed, setting 1 the ceiling lamp,
   setting 2 the globe light, setting 3 free. Turning dims the light
-  (clockwise brighter; turned up, an off light comes on), a double click
-  toggles it; a single click does nothing.
+  (clockwise brighter; turned up, an off light comes on), a click toggles
+  it. The wheel reports a turn about half a second after it stops, so the
+  light lags a little behind it.
 
 ## Matter
 

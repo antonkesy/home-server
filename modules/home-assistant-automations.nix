@@ -19,8 +19,10 @@ let
   };
 
   # the bed wheel: a setting per light. turned, it changes the light's
-  # brightness; a double click toggles the light. a single click does
-  # nothing. setting 3 is free
+  # brightness; a click toggles the light. setting 3 is free. the wheel
+  # sends a turn's steps in one go, about half a second after it stops, and
+  # a click only once the time for a second one has passed; the light
+  # follows from there
   wheelLights = [
     {
       light = e.ceilingLamp;
@@ -39,9 +41,11 @@ let
     { light, name }:
     let
       wheel = builtins.elemAt e.bedWheel (n - 1);
-      pressed = times: {
+      # a click, or a double click, which the wheel only counts as one when
+      # quick; slower, it comes as two clicks
+      pressed = {
         condition = "template";
-        value_template = "{{ trigger.id == 'press' and trigger.to_state.attributes.event_type == 'multi_press_${toString times}' }}";
+        value_template = "{{ trigger.id == 'press' and trigger.to_state.attributes.event_type in ['multi_press_1', 'multi_press_2'] }}";
       };
       turned = {
         condition = "trigger";
@@ -92,7 +96,7 @@ let
         {
           choose = [
             {
-              conditions = [ (pressed 2) ];
+              conditions = [ pressed ];
               sequence = [
                 {
                   action = "light.toggle";
