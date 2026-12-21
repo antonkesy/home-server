@@ -153,6 +153,36 @@ let
         color = "red";
         visibility = onlyWhen "on" e.kitchenWindow;
       }
+    ]
+    # a room's humidity, while its air is near the dew point
+    ++
+      map
+        (r: {
+          type = "entity";
+          entity = r.humidity;
+          name = "${r.name} damp";
+          icon = "mdi:water-alert";
+          color = "red";
+          visibility = onlyWhen "on" r.damp;
+        })
+        [
+          {
+            name = "Bedroom";
+            humidity = e.bedroomHumidity;
+            damp = e.bedroomDamp;
+          }
+          {
+            name = "Kitchen";
+            humidity = e.kitchenHumidity;
+            damp = e.kitchenDamp;
+          }
+          {
+            name = "Bathroom";
+            humidity = e.bathroomHumidity;
+            damp = e.bathroomDamp;
+          }
+        ]
+    ++ [
       {
         type = "entity";
         entity = e.vacuum;

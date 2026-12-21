@@ -58,6 +58,10 @@
   bedroomDewPoint = "sensor.bedroom_dew_point";
   kitchenDewPoint = "sensor.kitchen_dew_point";
   bathroomDewPoint = "sensor.bathroom_dew_point";
+  # on while a room's air is near its dew point
+  bedroomDamp = "binary_sensor.bedroom_damp";
+  kitchenDamp = "binary_sensor.kitchen_damp";
+  bathroomDamp = "binary_sensor.bathroom_damp";
 
   vacuum = "vacuum.stephan";
   vacuumMap = "image.stephan_1225";
