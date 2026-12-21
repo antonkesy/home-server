@@ -18,9 +18,8 @@ from cards Home Assistant ships:
   graphs (temperature, humidity and the dew point worked out from both,
   `modules/home-assistant-sensors.nix`), energy per day, the shopping list and
   the router. Badges along the top only appear when something needs a look - a
-  door or window open, a room's air within 5 °C of its dew point (damp enough
-  to condense on a cold window or wall), the vacuum off its dock or stuck, the
-  internet down - and a _Batteries low_ card only below 20 %.
+  door or window open, the vacuum off its dock or stuck, the internet down -
+  and a _Batteries low_ card only below 20 %.
 - **Maintenance**: every battery, the vacuum's brushes and filters and its
   dock, pending firmware updates, backups, the automations.
 
