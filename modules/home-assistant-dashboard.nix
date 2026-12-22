@@ -218,7 +218,6 @@ let
           ])
           (tile e.ceilingLamp "Ceiling Lamp" { features = brightness; })
           (tile e.globeLight "Globe Light" { features = brightness; })
-          (tile e.workDesk "Work Desk" { icon = "mdi:desk"; })
           (tile e.balconyDoor "Balcony Door" { })
           {
             type = "thermostat";

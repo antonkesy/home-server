@@ -15,8 +15,8 @@
   globeLight = "light.kajplats_e27_cws_globe_1055lm";
   # the work desk's plug feeds the whole desk, the home lab's plug among it:
   # its power is the pc and the home lab together (the pc alone is worked out
-  # in home-assistant-sensors.nix). switched off, it takes the home lab with it
-  workDesk = "switch.grillplats_plug";
+  # in home-assistant-sensors.nix). no switch of either plug is on the
+  # dashboard: switched off, the work desk's takes the home lab with it
   deskPower = "sensor.grillplats_plug_power";
   homeLabPower = "sensor.grillplats_plug_power_3";
   homeLabEnergy = "sensor.grillplats_plug_energy_3";
