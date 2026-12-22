@@ -32,6 +32,7 @@
     ./modules/paperless.nix
     ./modules/secrets.nix
     ./modules/soju.nix
+    ./modules/speedtest-tracker.nix
     ./modules/thread.nix
     ./modules/uptime-kuma.nix
     ./modules/users.nix

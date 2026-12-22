@@ -16,11 +16,59 @@ let
 
   # one monitor per start page card, asking what the card's dot asks
   # (modules/overview.nix): /up/<key> already knows how each service is
-  # checked, the ones with no http of their own included. not itself
-  monitors = map (c: {
+  # checked, the ones with no http of their own included. a status below
+  # 500 is up, as the start page counts it, and no redirect is followed:
+  # one would lead back to the start page itself. not itself
+  cards = map (c: {
     inherit (c) name;
+    type = "http";
+    method = "GET";
     url = "https://${subdomains.overview}.${domain}/up/${c.key}";
+    accepted_statuscodes = [ "200-499" ];
+    maxredirects = 0;
+    timeout = 48;
   }) (lib.filter (c: c.key != "uptimeKuma") config.lab.overview.cards);
+
+  # three pings each, as the ui's form does; the response time is their mean
+  ping = name: hostname: {
+    inherit name hostname;
+    type = "ping";
+    ping_count = 3;
+    ping_numeric = true;
+    packetSize = 56;
+    ping_per_request_timeout = 2;
+    timeout = 10;
+  };
+
+  # the line, from the router out: the router answering is the LAN, the two
+  # public resolvers are the line (two, so one provider's outage is not
+  # mistaken for the line's), a public name through pi-hole is DNS, and a
+  # page over https is all of it together. the speed is speedtest tracker's
+  # (modules/speedtest-tracker.nix), whose card is above
+  internet = [
+    (ping "Router" settings.lan.router)
+    (ping "Internet: Cloudflare (1.1.1.1)" "1.1.1.1")
+    (ping "Internet: Quad9 (9.9.9.9)" "9.9.9.9")
+    {
+      name = "Internet: DNS through Pi-hole";
+      type = "dns";
+      hostname = "example.com";
+      dns_resolve_server = settings.lan.address;
+      dns_resolve_type = "A";
+      port = ports.dns;
+    }
+    {
+      name = "Internet: HTTPS";
+      type = "http";
+      method = "GET";
+      url = "https://cloudflare.com/cdn-cgi/trace";
+      accepted_statuscodes = [ "200-299" ];
+      maxredirects = 10;
+      timeout = 48;
+    }
+  ];
+
+  monitors = cards ++ internet;
 
   setup = pkgs.writers.writePython3Bin "uptime-kuma-setup" {
     libraries = ps: [

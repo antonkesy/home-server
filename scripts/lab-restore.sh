@@ -35,7 +35,7 @@ tar --zstd -xf "$archive" -C "$stage" --occurrence=1 uptime-kuma.db 2>/dev/null 
 
 systemctl stop home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service \
   paperless-scheduler.service paperless-task-queue.service podman-pihole.service \
-  podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
+  podman-musicgrabber.service podman-metube.service podman-bookorbit.service podman-speedtest-tracker.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
   immich-server.service immich-machine-learning.service tailscaled.service \
   forgejo.service "forgejo-runner-$host.service" uptime-kuma.service
 
@@ -130,7 +130,7 @@ nextcloud-occ files:scan --all --home-only
 
 systemctl start nextcloud-cron.timer \
   nextcloud-external-storage.service nextcloud-media-watch.service \
-  otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service \
+  otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service podman-speedtest-tracker.service soju.service \
   jellyfin.service audiobookshelf.service paperless-scheduler.service nginx.service phpfpm-nextcloud.service
 systemctl start --no-block nextcloud-media-scan.service
 systemctl start immich-server.service immich-machine-learning.service tailscaled.service forgejo.service uptime-kuma.service

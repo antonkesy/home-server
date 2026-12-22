@@ -21,7 +21,7 @@ stage=$(mktemp -d /var/tmp/lab-backup.XXXXXX)
 name="$host-$(date +%Y-%m-%d-%H%M).tar.zst"
 # sqlite holders, matter-server's live json and otbr-agent's network, down
 # only for the copy
-stopped=(matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service paperless-scheduler.service paperless-task-queue.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service)
+stopped=(matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service paperless-scheduler.service paperless-task-queue.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service podman-speedtest-tracker.service soju.service)
 restarted=("${stopped[@]}")
 down=0
 cleanup() {
@@ -75,7 +75,7 @@ for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/acme/hostinger.env var/lib/wifi/secrets \
   var/lib/hass var/lib/jellyfin var/lib/audiobookshelf var/lib/pihole var/lib/musicgrabber var/lib/metube/state var/lib/tailscale var/lib/soju \
   var/lib/private/matter-server var/lib/thread \
-  var/lib/forgejo var/lib/private/uptime-kuma/admin-pass \
+  var/lib/forgejo var/lib/private/uptime-kuma/admin-pass var/lib/speedtest-tracker \
   "${LAB_YOUTUBE_SUBSCRIPTIONS#/}"; do
   [ -e "$p" ] && include+=("$p")
 done
@@ -108,6 +108,7 @@ tar --use-compress-program='zstd -T0' -cf "$stage/$name" --anchored --wildcards 
   --exclude='var/lib/pihole/gravity_old.db' \
   --exclude='var/lib/pihole/listsCache' \
   --exclude='var/lib/bookorbit/data/book-bucket' \
+  --exclude='var/lib/speedtest-tracker/config/log' \
   --exclude='var/lib/forgejo/custom/conf/app.ini' \
   --exclude='var/lib/forgejo/conf/locale' \
   --exclude='var/lib/forgejo/log' \

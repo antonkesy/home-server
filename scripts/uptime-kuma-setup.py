@@ -1,6 +1,7 @@
 # the admin account and the monitors live in uptime kuma's database and
 # are only reachable over its socket.io api, so they are reconciled from
-# KUMA_MONITORS (a json list of name, url) on every start: missing ones
+# KUMA_MONITORS (a json list of monitors, each the fields uptime kuma's own
+# form would send, name and type at least) on every start: missing ones
 # are added, changed ones edited back, and ones this script made but no
 # longer listed deleted. a monitor added in the ui is left alone
 import json
@@ -19,25 +20,20 @@ MONITORS = os.environ["KUMA_MONITORS"]
 # how a monitor is recognised as this script's
 MARK = "from modules/uptime-kuma.nix; edits here are reset on the next switch"
 
-# every monitor: a GET whose status below 500 is up, as the start page
-# counts it (modules/overview.nix). no redirects followed: one would lead
-# back to the start page itself. two misses in a row before it is down, so
-# a restart during a switch does not alert
+# every monitor, whatever its type: once a minute, and two misses in a row
+# before it is down, so a restart during a switch does not alert
 COMMON = {
-    "type": "http",
-    "method": "GET",
     "interval": 60,
     "retryInterval": 60,
     "maxretries": 1,
-    "timeout": 48,
-    "accepted_statuscodes": ["200-499"],
-    "maxredirects": 0,
     "description": MARK,
 }
 
-# what the ui's new-monitor form sends besides; the server stores these
-# as json and fails on a missing one
+# what the ui's new-monitor form sends besides; the server stores the
+# lists as json and fails on a missing one, and checks the status codes
+# even of a monitor that is no http
 EMPTY = {
+    "accepted_statuscodes": ["200-299"],
     "conditions": [],
     "kafkaProducerBrokers": [],
     "kafkaProducerSaslOptions": {},
@@ -46,7 +42,7 @@ EMPTY = {
 
 
 def wanted(spec):
-    return {**COMMON, "name": spec["name"], "url": spec["url"]}
+    return {**COMMON, **spec}
 
 
 def differs(have, want):

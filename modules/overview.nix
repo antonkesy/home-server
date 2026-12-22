@@ -135,6 +135,12 @@ let
           where = "via ${fqdn "homeAssistant"}";
         }
         {
+          key = "speedtestTracker";
+          name = "Speedtest Tracker";
+          about = "Internet speed over time";
+          color = "#1f8fa6";
+        }
+        {
           key = "pihole";
           name = "Pi-hole";
           about = "LAN DNS and ad blocking";

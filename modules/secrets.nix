@@ -14,6 +14,7 @@ let
     "soju-setup.service"
     "forgejo-setup.service"
     "uptime-kuma-setup.service"
+    "podman-speedtest-tracker.service"
   ];
 in
 {
@@ -58,6 +59,11 @@ in
       ensure /var/lib/forgejo/admin-pass "$(pw)"
       # under private/: uptime kuma runs as a DynamicUser (modules/uptime-kuma.nix)
       ensure /var/lib/private/uptime-kuma/admin-pass "$(pw)"
+      # laravel's key is 32 random bytes, base64 with a prefix; the password
+      # sets up the first account (modules/speedtest-tracker.nix)
+      ensure /var/lib/speedtest-tracker/admin-pass "$(pw)"
+      ensure /var/lib/speedtest-tracker/speedtest-tracker.env "$(printf 'APP_KEY=base64:%s\nADMIN_PASSWORD=%s\n' \
+        "$(head -c 32 /dev/urandom | base64)" "$(cat /var/lib/speedtest-tracker/admin-pass)")"
       ensure /var/lib/pihole/pihole.env "FTLCONF_webserver_api_password=$(pw)"
       ensure /var/lib/bookorbit/admin-pass "$(mixed)"
       # the setup token gates the first account (modules/bookorbit.nix)

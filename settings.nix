@@ -63,6 +63,7 @@ in
     yass = "scan";
     forgejo = "git";
     uptimeKuma = "uptime";
+    speedtestTracker = "speed";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -153,6 +154,16 @@ in
     dir = "${storageRoot}/YouTube/Downloads";
     # pinned; bump by hand. upstream tags every yt-dlp release by date
     image = "ghcr.io/alexta69/metube:2026.12.17";
+  };
+
+  # modules/speedtest-tracker.nix: lab's internet speed over time, an ookla
+  # speed test on a schedule. lab is on wi-fi, so what it measures is the
+  # line and lab's wi-fi together; a test fills both for about half a minute
+  speedtestTracker = {
+    # cron, in utc
+    schedule = "6 */2 * * *";
+    # pinned; bump by hand. linuxserver's build of upstream's release
+    image = "lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189";
   };
 
   # modules/bookorbit.nix: the ebook library, read in place
@@ -405,5 +416,6 @@ in
     # upstream's 3000 is bookorbit's
     forgejo = 3030;
     uptimeKuma = 3001;
+    speedtestTracker = 8765;
   };
 }

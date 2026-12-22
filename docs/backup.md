@@ -31,6 +31,7 @@ Nextcloud login away. Inside:
 - Forgejo: a Postgres dump (users, issues, pull requests, keys), its
   secrets, avatars, attachments, packages and Actions logs, the runner's
   registration
+- Speedtest Tracker: its database (every result, the settings), the app key
 - Uptime Kuma: its database without the history - the notifications,
   settings and any monitor added by hand
 
