@@ -141,7 +141,7 @@ in
     # where jellyfin and nextcloud already look
     dir = "${storageRoot}/Music";
     # pinned; bump by hand. fully qualified: podman has no search registries
-    image = "docker.io/g33kphr33k/musicgrabber:4.3.0";
+    image = "docker.io/g33kphr33k/musicgrabber:4.7.3";
   };
 
   # modules/metube.nix: one video, playlist or channel at a time, pasted into
@@ -160,7 +160,7 @@ in
     # from the web UI land in it as ak:lab
     dir = "${storageRoot}/Books";
     # pinned; bump by hand
-    image = "ghcr.io/bookorbit/bookorbit:3.2.0";
+    image = "ghcr.io/bookorbit/bookorbit:3.13.0";
   };
 
   # modules/audiobookshelf.nix: audiobooks and podcasts, read in place

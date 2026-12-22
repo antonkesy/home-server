@@ -254,7 +254,8 @@ in
   # 0750, so nothing there is loosened
   systemd.services.nextcloud-cron.serviceConfig.UMask = "0002";
 
-  systemd.services.phpfpm-nextcloud.serviceConfig.UMask = "0002";
+  # mkForce: the phpfpm module sets 0007 for every pool
+  systemd.services.phpfpm-nextcloud.serviceConfig.UMask = lib.mkForce "0002";
 
   # upstream installs without an admin since adminpassFile went away, so root is
   # seeded here. only when missing: `just set-nextcloud-pw` rotates it after that
