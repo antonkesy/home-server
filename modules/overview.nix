@@ -368,6 +368,13 @@ let
       # the headers too, or closing on them unread resets the connection
       while IFS= read -r line && [ -n "''${line%$'\r'}" ]; do :; done
 
+      # the client may be gone by the time the answer is ready: the browser
+      # cancels a fetch on a reload, nginx on its timeout. nothing to answer
+      # then, and no failed unit, which a switch would count against itself
+      reply() {
+        printf 'HTTP/1.0 %s\r\nContent-Type: %s\r\nCache-Control: no-store\r\n\r\n%s\n' "$@" 2>/dev/null || true
+      }
+
       ${lib.concatStrings (
         lib.mapAttrsToList (key: body: ''
           check_${key}() {
@@ -379,7 +386,7 @@ let
       key=''${path#/}
       if [ "$key" = stats ]; then
         out=$(${lib.getExe stats})
-        printf 'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s\n' "$out"
+        reply "200 OK" application/json "$out"
         exit 0
       fi
       if ! declare -F "check_$key" >/dev/null; then
@@ -390,7 +397,7 @@ let
       else
         code="503 Service Unavailable"
       fi
-      printf 'HTTP/1.0 %s\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n\r\n%s\n' "$code" "$out"
+      reply "$code" "text/plain; charset=utf-8" "$out"
     '';
   };
 
