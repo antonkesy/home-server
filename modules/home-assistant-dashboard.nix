@@ -395,7 +395,8 @@ let
         type = "grid";
         cards = [
           (heading "Energy" "mdi:flash" [ ])
-          (tile e.workDeskPower "Work Desk" { features = trend; })
+          (tile e.workDeskPcPower "Work Desk PC" { features = trend; })
+          (tile e.homeLabPower "Home Lab" { features = trend; })
           {
             type = "statistics-graph";
             title = "Per day";
@@ -405,8 +406,12 @@ let
             stat_types = [ "change" ];
             entities = [
               {
-                entity = e.workDeskEnergy;
-                name = "Work Desk";
+                entity = e.workDeskPcEnergy;
+                name = "Work Desk PC";
+              }
+              {
+                entity = e.homeLabEnergy;
+                name = "Home Lab";
               }
               {
                 entity = e.washingMachineEnergy;

@@ -13,9 +13,13 @@
   # radiator heats both, and the bedroom's sensor reads the air of both
   ceilingLamp = "light.h60a1";
   globeLight = "light.kajplats_e27_cws_globe_1055lm";
+  # the work desk's plug feeds the whole desk, the home lab's plug among it:
+  # its power is the pc and the home lab together (the pc alone is worked out
+  # in home-assistant-sensors.nix). switched off, it takes the home lab with it
   workDesk = "switch.grillplats_plug";
-  workDeskPower = "sensor.grillplats_plug_power";
-  workDeskEnergy = "sensor.grillplats_plug_energy";
+  deskPower = "sensor.grillplats_plug_power";
+  homeLabPower = "sensor.grillplats_plug_power_3";
+  homeLabEnergy = "sensor.grillplats_plug_energy_3";
   balconyDoor = "binary_sensor.myggbett_door_window_sensor_door";
   radiator = "climate.radiator_thermostat_ii_m_2";
   # measured at the valve, so warmer than the room while it heats
@@ -53,11 +57,14 @@
   bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
   bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
 
-  # worked out from the temperature and humidity of each room
-  # (home-assistant-sensors.nix); their ids come from the names there
+  # worked out from others (home-assistant-sensors.nix); their ids come from
+  # the names there. the dew point from each room's temperature and humidity
   bedroomDewPoint = "sensor.bedroom_dew_point";
   kitchenDewPoint = "sensor.kitchen_dew_point";
   bathroomDewPoint = "sensor.bathroom_dew_point";
+  # the work desk less the home lab
+  workDeskPcPower = "sensor.work_desk_pc_power";
+  workDeskPcEnergy = "sensor.work_desk_pc_energy";
 
   vacuum = "vacuum.stephan";
   vacuumMap = "image.stephan_1225";
