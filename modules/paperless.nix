@@ -33,9 +33,13 @@ in
     mediaDir = media;
     settings = {
       PAPERLESS_OCR_LANGUAGE = settings.ocrLanguages;
-      # the csrf origin behind the proxy (modules/proxy.nix); the port keeps
-      # working, the allowed hosts stay at upstream's "*"
+      # the csrf origin behind the proxy (modules/proxy.nix)
       PAPERLESS_URL = "https://${settings.subdomains.paperless}.${settings.domain}";
+      # since 3.6 PAPERLESS_URL also narrows the allowed hosts to its own name
+      # and localhost, which turns away http://lab:<port> (and the start
+      # page's check, asked as lab.<domain>) with a 400. any name, as before:
+      # the port is LAN and tailnet only, and lab goes by several there
+      PAPERLESS_ALLOWED_HOSTS = "*";
       # a scan dropped into a subfolder of consume/ is ignored otherwise
       PAPERLESS_CONSUMER_RECURSIVE = true;
       # upstream: every sunday. it checksums every file on the array, so it
