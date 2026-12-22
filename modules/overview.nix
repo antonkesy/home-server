@@ -415,13 +415,16 @@ let
   # is only nginx's copy of its vhost, so the vhost itself is asked, over the
   # name /etc/hosts gives it. matter's port is local only, so not in ports.
   # soju answers anything with a 404, which is up; gamja is static files
-  # beside soju's websocket, so soju is what can be down
+  # beside soju's websocket, so soju is what can be down. pi-hole's ui is
+  # under /admin/, where it sends you on to its login; / is a 404
   upstream =
     key:
     if key == "nextcloud" then
       "https://${fqdn key}/status.php"
     else if key == "matter" then
       "http://127.0.0.1:${toString config.services.matter-server.port}/"
+    else if key == "pihole" then
+      "http://127.0.0.1:${toString ports.pihole}/admin/"
     else if key == "soju" || key == "gamja" then
       "http://unix:${sojuSocket}:/"
     else if checks ? ${key} then
