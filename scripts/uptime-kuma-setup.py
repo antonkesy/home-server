@@ -61,7 +61,15 @@ def main():
 
     sio = socketio.Client()
     state = {}
+    got_info = threading.Event()
     got_monitors = threading.Event()
+
+    # sent on connect, before the server listens for anything else; an event
+    # sent ahead of it goes unanswered. slow while its database is busy
+    # starting the monitors
+    @sio.on("info")
+    def on_info(data):
+        got_info.set()
 
     @sio.on("monitorList")
     def on_monitors(data):
@@ -81,6 +89,8 @@ def main():
             time.sleep(1)
     else:
         sys.exit(f"no answer from {URL}")
+    if not got_info.wait(120):
+        sys.exit("connected, but no info from the server")
 
     def call(event, *args):
         r = sio.call(event, args if len(args) > 1 else args[0], timeout=30)
