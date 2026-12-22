@@ -61,6 +61,16 @@ DNS (`--accept-dns=false`), because the Pi-hole on this host would
 otherwise be replaced by the tailnet's MagicDNS. Flags are in
 `extraSetFlags` and re-applied on every start.
 
+For `https://<name>.antonkesy.de` from a tailnet peer, once in the admin
+console: approve the route, and under DNS > Nameservers add lab's tailnet
+address (`100.80.178.105`) as a custom nameserver restricted to
+`antonkesy.de`. The peer then asks Pi-hole for those names only, gets the
+LAN address and reaches it through the route. The Home Assistant app
+blocks plain `http://` off the home Wi-Fi ("insecure connection
+blocked"), so it needs the HTTPS name as its URL. An app excluded from
+the VPN in the Tailscale app's split tunneling asks the carrier's DNS instead
+and finds no such name.
+
 ## SSH
 
 Password authentication stays on until a key is in
