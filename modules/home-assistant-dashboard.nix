@@ -424,18 +424,6 @@ let
       {
         type = "grid";
         cards = [
-          (heading "Shopping List" "mdi:cart" [ ])
-          {
-            type = "todo-list";
-            entity = "todo.shopping_list";
-            hide_completed = true;
-          }
-        ];
-      }
-
-      {
-        type = "grid";
-        cards = [
           (heading "Network" "mdi:router-wireless" [
             "binary_sensor.archer_be550_wan_status"
           ])
