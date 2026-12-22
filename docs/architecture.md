@@ -60,6 +60,7 @@ flowchart TD
     soj["soju :6697 ircs<br>irc.antonkesy.de"]
     ysb["yass :8085<br>scanner, no login"]
     fjb["forgejo :3030<br>git over sshd :22"]
+    ukb["uptime-kuma :3001<br>polls the start page checks<br>every minute"]
     mts["matter-server<br>:5353, :5540/udp<br>websocket :5580 local only"]
   end
 
@@ -71,7 +72,7 @@ flowchart TD
   subgraph ssdg["SSD - /var/lib"]
     pg[("postgresql")]
     rd[("redis")]
-    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju, forgejo state<br>yass scans, 24 h"]
+    st["paperless db + index<br>immich thumbnails<br>hass, jellyfin, audiobookshelf, pi-hole, bookorbit, metube, soju, forgejo, uptime-kuma state<br>yass scans, 24 h"]
   end
 
   subgraph raid["RAID1 - /mnt/storage"]
@@ -87,8 +88,10 @@ flowchart TD
   soj --> libera["irc.libera.chat"]
   remote["tailnet peer"] --> ts --> client
   client --> ngx
-  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb & fjb
-  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb & fjb
+  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb & fjb & ukb
+  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb & fjb & ukb
+  ukb --> ngx
+  ukb --> st
   mgb --> med
   mtb --> med
   yts --> med

@@ -31,23 +31,30 @@ tar --zstd -xf "$archive" -C "$stage" --occurrence=1 immich.pgdump 2>/dev/null |
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 bookorbit.pgdump 2>/dev/null || true
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 forgejo.pgdump 2>/dev/null || true
 tar --zstd -xf "$archive" -C "$stage" --occurrence=1 zigbee.db 2>/dev/null || true
+tar --zstd -xf "$archive" -C "$stage" --occurrence=1 uptime-kuma.db 2>/dev/null || true
 
 systemctl stop home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service \
   paperless-scheduler.service paperless-task-queue.service podman-pihole.service \
   podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service nginx.service phpfpm-nextcloud.service nextcloud-cron.timer nextcloud-media-watch.service \
   immich-server.service immich-machine-learning.service tailscaled.service \
-  forgejo.service "forgejo-runner-$host.service"
+  forgejo.service "forgejo-runner-$host.service" uptime-kuma.service
 
 # fresh-install WALs would replay over the restored db
 rm -f /var/lib/paperless/db.sqlite3-{wal,shm,journal} \
   /var/lib/pihole/gravity.db-{wal,shm,journal} \
   /var/lib/jellyfin/data/*.db-{wal,shm,journal} \
   /var/lib/audiobookshelf/config/*.sqlite-{wal,shm,journal} \
-  /var/lib/hass/zigbee.db-{wal,shm,journal}
+  /var/lib/hass/zigbee.db-{wal,shm,journal} \
+  /var/lib/private/uptime-kuma/kuma.db-{wal,shm,journal}
 
 # anchored: zigbee.db is the top-level snapshot, not a file under /var/lib/hass
-tar --zstd -xf "$archive" -C / --anchored --exclude=manifest --exclude='*.pgdump' --exclude=zigbee.db
+tar --zstd -xf "$archive" -C / --anchored --exclude=manifest --exclude='*.pgdump' --exclude=zigbee.db --exclude=uptime-kuma.db
 [ ! -f "$stage/zigbee.db" ] || cp "$stage/zigbee.db" /var/lib/hass/zigbee.db
+# a DynamicUser's uid is whatever the state directory is owned by
+if [ -f "$stage/uptime-kuma.db" ]; then
+  install -m 0640 "$stage/uptime-kuma.db" /var/lib/private/uptime-kuma/kuma.db
+  chown --reference=/var/lib/private/uptime-kuma /var/lib/private/uptime-kuma/kuma.db
+fi
 
 # uids differ between installs
 chown -R nextcloud:nextcloud /var/lib/nextcloud/config /var/lib/nextcloud/data
@@ -126,9 +133,9 @@ systemctl start nextcloud-cron.timer \
   otbr-agent.service matter-server.service home-assistant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service soju.service \
   jellyfin.service audiobookshelf.service paperless-scheduler.service nginx.service phpfpm-nextcloud.service
 systemctl start --no-block nextcloud-media-scan.service
-systemctl start immich-server.service immich-machine-learning.service tailscaled.service forgejo.service
+systemctl start immich-server.service immich-machine-learning.service tailscaled.service forgejo.service uptime-kuma.service
 systemctl start --no-block immich-setup.service bookorbit-setup.service soju-setup.service \
-  forgejo-setup.service "forgejo-runner-$host.service"
+  forgejo-setup.service "forgejo-runner-$host.service" uptime-kuma-setup.service
 # the passphrase is read on connect; a running daemon may have given up on it
 systemctl try-restart --no-block wpa_supplicant.service
 # skipped at boot while the token was missing

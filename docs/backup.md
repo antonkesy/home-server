@@ -31,11 +31,13 @@ Nextcloud login away. Inside:
 - Forgejo: a Postgres dump (users, issues, pull requests, keys), its
   secrets, avatars, attachments, packages and Actions logs, the runner's
   registration
+- Uptime Kuma: its database without the history - the notifications,
+  settings and any monitor added by hand
 
 Not inside: user files, media (YouTube downloads too; each show's download
 archive is a dotfile next to its videos), Forgejo's repositories and LFS
 objects, Paperless documents, previews, Immich
-thumbnails, caches, logs, Home Assistant history. The mirror is what covers those, and it only covers
+thumbnails, caches, logs, Home Assistant and Uptime Kuma history. The mirror is what covers those, and it only covers
 one disk dying - the archive now sits on the same machine as the state it
 backs up, so fire, theft or a dead PSU takes both. `just backup /run/media/...`
 onto an external disk now and then is the only thing that does not.

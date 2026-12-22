@@ -43,6 +43,16 @@ if [ -e /var/lib/hass/zigbee.db ]; then
   sqlite3 /var/lib/hass/zigbee.db ".backup '$stage/zigbee.db'"
   staged+=(zigbee.db)
 fi
+# uptime kuma's monitors, notifications and settings, from a live copy like
+# zigbee.db; the history is dropped from it, the heartbeats alone run to
+# hundreds of MB
+kuma=/var/lib/private/uptime-kuma/kuma.db
+if [ -e "$kuma" ]; then
+  sqlite3 "$kuma" ".backup '$stage/uptime-kuma.db'"
+  sqlite3 "$stage/uptime-kuma.db" \
+    'DELETE FROM heartbeat; DELETE FROM stat_minutely; DELETE FROM stat_hourly; DELETE FROM stat_daily; VACUUM;'
+  staged+=(uptime-kuma.db)
+fi
 
 printf 'host=%s\ndate=%s\nnixos=%s\nstateVersion=%s\nnextcloud=%s\nimmich=%s\npostgresql=%s\n' \
   "$host" "$(date -Is)" "$(cat /run/current-system/nixos-version)" \
@@ -65,7 +75,7 @@ for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/acme/hostinger.env var/lib/wifi/secrets \
   var/lib/hass var/lib/jellyfin var/lib/audiobookshelf var/lib/pihole var/lib/musicgrabber var/lib/metube/state var/lib/tailscale var/lib/soju \
   var/lib/private/matter-server var/lib/thread \
-  var/lib/forgejo \
+  var/lib/forgejo var/lib/private/uptime-kuma/admin-pass \
   "${LAB_YOUTUBE_SUBSCRIPTIONS#/}"; do
   [ -e "$p" ] && include+=("$p")
 done

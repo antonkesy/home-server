@@ -191,6 +191,12 @@ let
           where = backupShare;
         }
         {
+          key = "uptimeKuma";
+          name = "Uptime Kuma";
+          about = "Every dot here over time, and alerts";
+          color = "#2f9e6a";
+        }
+        {
           key = "certificate";
           name = "Certificate";
           about = "The *.${domain} wildcard, from Let's Encrypt";
@@ -634,69 +640,81 @@ let
   '';
 in
 {
-  assertions = [
-    {
-      assertion = missing == [ ];
-      message = "modules/overview.nix lists no card for ${lib.concatStringsSep ", " missing}";
-    }
-  ];
-
-  # root, for /proc and the tailscale and bluez sockets; nginx alone may ask
-  systemd.sockets.lab-status = {
-    description = "the start page's checks";
-    wantedBy = [ "sockets.target" ];
-    socketConfig = {
-      ListenStream = statusSocket;
-      Accept = true;
-      SocketGroup = config.services.nginx.group;
-      SocketMode = "0660";
-    };
-  };
-  systemd.services."lab-status@" = {
-    description = "one start page check";
-    serviceConfig = {
-      ExecStart = lib.getExe status;
-      StandardInput = "socket";
-      StandardOutput = "socket";
-      StandardError = "journal";
-      RuntimeMaxSec = "30s";
-    };
+  # uptime kuma watches the same cards (modules/uptime-kuma.nix)
+  options.lab.overview.cards = lib.mkOption {
+    type = lib.types.listOf lib.types.attrs;
+    readOnly = true;
+    internal = true;
+    description = "The start page's cards, in order; each has its /up/<key> check.";
   };
 
-  # the certificate is modules/proxy.nix's wildcard
-  services.nginx.virtualHosts.${host} = {
-    useACMEHost = domain;
-    forceSSL = true;
-    root = page;
-    locations =
-      lib.listToAttrs (
-        map (
-          key:
-          lib.nameValuePair "= /up/${key}" {
-            proxyPass = upstream key;
-            # the recommended Host is this vhost's, which would ask the overview
-            # itself instead of nextcloud
-            recommendedProxySettings = key != "nextcloud";
+  config = {
+    lab.overview.cards = lib.concatMap (g: g.services) groups;
+
+    assertions = [
+      {
+        assertion = missing == [ ];
+        message = "modules/overview.nix lists no card for ${lib.concatStringsSep ", " missing}";
+      }
+    ];
+
+    # root, for /proc and the tailscale and bluez sockets; nginx alone may ask
+    systemd.sockets.lab-status = {
+      description = "the start page's checks";
+      wantedBy = [ "sockets.target" ];
+      socketConfig = {
+        ListenStream = statusSocket;
+        Accept = true;
+        SocketGroup = config.services.nginx.group;
+        SocketMode = "0660";
+      };
+    };
+    systemd.services."lab-status@" = {
+      description = "one start page check";
+      serviceConfig = {
+        ExecStart = lib.getExe status;
+        StandardInput = "socket";
+        StandardOutput = "socket";
+        StandardError = "journal";
+        RuntimeMaxSec = "30s";
+      };
+    };
+
+    # the certificate is modules/proxy.nix's wildcard
+    services.nginx.virtualHosts.${host} = {
+      useACMEHost = domain;
+      forceSSL = true;
+      root = page;
+      locations =
+        lib.listToAttrs (
+          map (
+            key:
+            lib.nameValuePair "= /up/${key}" {
+              proxyPass = upstream key;
+              # the recommended Host is this vhost's, which would ask the overview
+              # itself instead of nextcloud
+              recommendedProxySettings = key != "nextcloud";
+              extraConfig = ''
+                proxy_connect_timeout 3s;
+                proxy_read_timeout 10s;
+              ''
+              + lib.optionalString (key == "nextcloud") ''
+                proxy_set_header Host ${fqdn key};
+                proxy_ssl_server_name on;
+                proxy_ssl_name ${fqdn key};
+              '';
+            }
+          ) listed
+        )
+        // {
+          "= /stats" = {
+            proxyPass = "http://unix:${statusSocket}:/stats";
             extraConfig = ''
               proxy_connect_timeout 3s;
               proxy_read_timeout 10s;
-            ''
-            + lib.optionalString (key == "nextcloud") ''
-              proxy_set_header Host ${fqdn key};
-              proxy_ssl_server_name on;
-              proxy_ssl_name ${fqdn key};
             '';
-          }
-        ) listed
-      )
-      // {
-        "= /stats" = {
-          proxyPass = "http://unix:${statusSocket}:/stats";
-          extraConfig = ''
-            proxy_connect_timeout 3s;
-            proxy_read_timeout 10s;
-          '';
+          };
         };
-      };
+    };
   };
 }

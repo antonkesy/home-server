@@ -50,7 +50,7 @@ rollback:
 
 # Unit status
 status:
-    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service immich-server.service immich-setup.service tailscaled.service wpa_supplicant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
+    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service immich-server.service immich-setup.service tailscaled.service wpa_supplicant.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
 # Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
 ssh-key:
@@ -330,3 +330,4 @@ passwords:
     show soju "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/soju/admin-pass 2>/dev/null || true)"
     show bookorbit "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/bookorbit/admin-pass 2>/dev/null || true)"
     show forgejo "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/forgejo/admin-pass 2>/dev/null || true)"
+    show uptime-kuma "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/private/uptime-kuma/admin-pass 2>/dev/null || true)"

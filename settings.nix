@@ -62,6 +62,7 @@ in
     gamja = "chat";
     yass = "scan";
     forgejo = "git";
+    uptimeKuma = "uptime";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -403,5 +404,6 @@ in
     yass = 8085;
     # upstream's 3000 is bookorbit's
     forgejo = 3030;
+    uptimeKuma = 3001;
   };
 }

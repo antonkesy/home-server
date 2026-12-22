@@ -33,6 +33,7 @@
     ./modules/secrets.nix
     ./modules/soju.nix
     ./modules/thread.nix
+    ./modules/uptime-kuma.nix
     ./modules/users.nix
     ./modules/yass.nix
     ./modules/ytdl-sub.nix
