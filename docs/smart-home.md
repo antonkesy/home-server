@@ -20,11 +20,11 @@ things do rather than by room, built only from cards Home Assistant ships:
   humidity (`modules/home-assistant-sensors.nix`); the doors and windows and
   the water leak sensor under the bathroom sink; the power of everything on a
   plug and its energy per day; Stephan the vacuum with its map; and the
-  router. A plug that feeds another (the work desk's, the bathroom's) is
+  router and Pi-hole. A plug that feeds another (the work desk's, the bathroom's) is
   shown as what is left of it, so nothing is counted twice. Badges along the
   top only appear when something needs a look - the front door, balcony door
   or kitchen window open, water under the sink, the air poor enough to open
-  a window, the vacuum off its dock or stuck, the internet down - and a
+  a window, the vacuum off its dock or stuck, the internet down, ad blocking off - and a
   battery tile only below 20 %. The doors inside get no badge; they stand
   open most of the day.
 - **Maintenance**: every battery, the vacuum's brushes and filters and its
@@ -47,6 +47,17 @@ is no meter on the whole flat, so its grid is all the plugs added up
 dashboard's power tiles. What is on no plug, such as the fridge, the lights or
 the stove, is not counted. The cost counts from the first start with it, at the
 price of the time: a new price changes only what comes after it.
+
+## Pi-hole
+
+The _pi_hole_ integration is built in; add it once in Home Assistant:
+_Settings > Devices & services > Add integration > Pi-hole_, host
+`127.0.0.1`, port `4000`, location as suggested, the password from
+`just passwords` (Pi-hole's own), SSL off. The dashboard's Network section
+then shows the queries and how many were blocked over the last 24 hours, a
+tile that turns blocking off and on, and one that pauses it for 5 minutes for a
+site that breaks with it on. While blocking is off, a badge says so. After
+`just set-pihole-pw` the integration asks for the new password.
 
 ## Automations
 

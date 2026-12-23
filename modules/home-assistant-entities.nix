@@ -104,6 +104,14 @@ rec {
   plugsPower = "sensor.plugs_power";
   plugsEnergy = "sensor.plugs_energy";
 
+  # pi-hole (modules/pihole.nix), added once in the ui; the ids follow its
+  # entry's title, Pi-hole. the switch is whether it blocks; the numbers are
+  # over the last 24 hours, polled every 5 minutes
+  pihole = "switch.pi_hole";
+  piholeQueries = "sensor.pi_hole_dns_queries";
+  piholeBlocked = "sensor.pi_hole_ads_blocked";
+  piholeBlockedPercent = "sensor.pi_hole_ads_percentage_blocked";
+
   vacuum = "vacuum.stephan";
   # the dock's plug, in the bedroom
   vacuumDockPower = "sensor.grillplats_plug_power_4";

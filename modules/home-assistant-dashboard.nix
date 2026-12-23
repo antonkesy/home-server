@@ -297,6 +297,15 @@ let
         color = "red";
         visibility = onlyWhen "off" "binary_sensor.archer_be550_wan_status";
       }
+      {
+        type = "entity";
+        entity = e.pihole;
+        name = "Ad blocking off";
+        icon = "mdi:shield-off-outline";
+        color = "orange";
+        show_state = false;
+        visibility = onlyWhen "off" e.pihole;
+      }
     ];
 
     sections = [
@@ -361,6 +370,34 @@ let
           ])
           (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
           (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
+          (subheading "Pi-hole")
+          # a tap turns blocking off until tapped again; the second tile
+          # turns it off for 5 minutes, for a site that breaks with it on.
+          # pi-hole turns itself on again after them
+          (tile e.pihole "Ad blocking" {
+            icon = "mdi:shield-check-outline";
+            tap_action.action = "toggle";
+            icon_tap_action.action = "toggle";
+          })
+          (tile e.pihole "Pause 5 minutes" (
+            let
+              pause = {
+                action = "perform-action";
+                perform_action = "pi_hole.disable";
+                target.entity_id = e.pihole;
+                data.duration = "00:05:00";
+              };
+            in
+            {
+              icon = "mdi:timer-pause-outline";
+              hide_state = true;
+              tap_action = pause;
+              icon_tap_action = pause;
+            }
+          ))
+          (tile e.piholeQueries "Queries" { })
+          (tile e.piholeBlocked "Blocked" { })
+          (tile e.piholeBlockedPercent "Blocked share" { })
         ];
       }
 
