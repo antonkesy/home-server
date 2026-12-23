@@ -11,6 +11,8 @@ this flake, so the machine can be rebuilt from scratch in an afternoon.
 Start at [lab.antonkesy.de](https://lab.antonkesy.de): it links everything
 below, with a dot for whether each one answers.
 
+![The start page at lab.antonkesy.de: lab's CPU, memory and disks with what each service uses on the left, a card per service in the middle, and each one's uptime from Uptime Kuma on the right](docs/start-page.png)
+
 | Service                                           | For                                             |
 | ------------------------------------------------- | ----------------------------------------------- |
 | [Home Assistant](https://home.antonkesy.de)       | lights, heating, sensors, the vacuum            |
