@@ -267,10 +267,24 @@ let
 
     # along the top; most only appear when something needs a look
     badges = [
+      # where the phone is, and in its place "Away" while the away switch is
+      # on (home-assistant-automations.nix), the person's state being the
+      # phone's alone
       {
         type = "entity";
         entity = e.person;
         show_name = false;
+        visibility = onlyUnless "on" e.away;
+      }
+      {
+        type = "entity";
+        entity = e.person;
+        name = "Away";
+        icon = "mdi:home-export-outline";
+        color = "deep-orange";
+        show_name = true;
+        show_state = false;
+        visibility = onlyWhen "on" e.away;
       }
       {
         type = "entity";
