@@ -54,9 +54,9 @@ The _pi_hole_ integration is built in; add it once in Home Assistant:
 _Settings > Devices & services > Add integration > Pi-hole_, host
 `127.0.0.1`, port `4000`, location as suggested, the password from
 `just passwords` (Pi-hole's own), SSL off. The dashboard's Network section
-then shows the queries and how many were blocked over the last 24 hours, a
-tile that turns blocking off and on, and one that pauses it for 5 minutes for a
-site that breaks with it on. While blocking is off, a badge says so. After
+then has four buttons: one that turns blocking off and on, and three that pause
+it for 5 minutes, 15 minutes or an hour, for a site that breaks with it on.
+While blocking is off, a badge says so. After
 `just set-pihole-pw` the integration asks for the new password.
 
 ## Automations

@@ -371,34 +371,48 @@ let
           (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
           (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
           (subheading "Pi-hole")
-          # a tap turns blocking off until tapped again; the second tile
-          # turns it off for 5 minutes, for a site that breaks with it on.
-          # pi-hole turns itself on again after them
+          # a tap turns blocking off until tapped again; the others turn it
+          # off for a while, for a site that breaks with it on, and pi-hole
+          # turns itself on again after
           (tile e.pihole "Ad blocking" {
             icon = "mdi:shield-check-outline";
             tap_action.action = "toggle";
             icon_tap_action.action = "toggle";
           })
-          (tile e.pihole "Pause 5 minutes" (
-            let
-              pause = {
-                action = "perform-action";
-                perform_action = "pi_hole.disable";
-                target.entity_id = e.pihole;
-                data.duration = "00:05:00";
-              };
-            in
-            {
-              icon = "mdi:timer-pause-outline";
-              hide_state = true;
-              tap_action = pause;
-              icon_tap_action = pause;
-            }
-          ))
-          (tile e.piholeQueries "Queries" { })
-          (tile e.piholeBlocked "Blocked" { })
-          (tile e.piholeBlockedPercent "Blocked share" { })
-        ];
+        ]
+        ++
+          map
+            (
+              p:
+              let
+                pause = {
+                  action = "perform-action";
+                  perform_action = "pi_hole.disable";
+                  target.entity_id = e.pihole;
+                  data.duration = p.duration;
+                };
+              in
+              tile e.pihole "Pause ${p.name}" {
+                icon = "mdi:timer-pause-outline";
+                hide_state = true;
+                tap_action = pause;
+                icon_tap_action = pause;
+              }
+            )
+            [
+              {
+                name = "5 min";
+                duration = "00:05:00";
+              }
+              {
+                name = "15 min";
+                duration = "00:15:00";
+              }
+              {
+                name = "1 h";
+                duration = "01:00:00";
+              }
+            ];
       }
 
       {
