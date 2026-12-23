@@ -5,7 +5,7 @@
 # the entity ids are the ones the integrations gave the devices when they
 # were paired. a device paired again gets a new id, with a _2 suffix, and what
 # uses it then finds "entity not available" until the id here is updated
-{
+rec {
   person = "person.anton_kesy";
   # set by hand on the dashboard, away whatever the phone says; it stays on
   # until turned off again (home-assistant-automations.nix)
@@ -100,10 +100,68 @@
   # the bathroom less the washing machine
   bathroomChargerPower = "sensor.bathroom_charger_power";
   bathroomChargerEnergy = "sensor.bathroom_charger_energy";
+  # every plug in the wall added up, so what all of them draw
+  plugsPower = "sensor.plugs_power";
+  plugsEnergy = "sensor.plugs_energy";
 
   vacuum = "vacuum.stephan";
   # the dock's plug, in the bedroom
   vacuumDockPower = "sensor.grillplats_plug_power_4";
   vacuumDockEnergy = "sensor.grillplats_plug_energy_4";
   vacuumMap = "image.stephan_1225";
+
+  # what draws power, each once, for the dashboard's power tiles and per-day
+  # bars and the energy panel's devices: the work desk's and the bathroom's
+  # plugs feed others, so what is left of each is worked out
+  # (home-assistant-sensors.nix) and they are not listed
+  consumers = [
+    {
+      power = workDeskPcPower;
+      energy = workDeskPcEnergy;
+      name = "Work Desk PC";
+      icon = "mdi:desktop-tower-monitor";
+    }
+    {
+      power = homeLabPower;
+      energy = homeLabEnergy;
+      name = "Home Lab";
+      icon = "mdi:server";
+    }
+    {
+      power = washingMachinePower;
+      energy = washingMachineEnergy;
+      name = "Washing Machine";
+      icon = "mdi:washing-machine";
+    }
+    {
+      power = bathroomChargerPower;
+      energy = bathroomChargerEnergy;
+      name = "Bathroom Charger";
+      icon = "mdi:power-plug-battery";
+    }
+    {
+      power = kettlePower;
+      energy = kettleEnergy;
+      name = "Kettle";
+      icon = "mdi:kettle";
+    }
+    {
+      power = riceCookerPower;
+      energy = riceCookerEnergy;
+      name = "Rice Cooker";
+      icon = "mdi:rice";
+    }
+    {
+      power = popcornPower;
+      energy = popcornEnergy;
+      name = "Popcorn Maker";
+      icon = "mdi:popcorn";
+    }
+    {
+      power = vacuumDockPower;
+      energy = vacuumDockEnergy;
+      name = "Stephan's Dock";
+      icon = "mdi:robot-vacuum";
+    }
+  ];
 }

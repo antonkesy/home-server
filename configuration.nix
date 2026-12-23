@@ -19,6 +19,7 @@
     ./modules/home-assistant.nix
     ./modules/home-assistant-automations.nix
     ./modules/home-assistant-dashboard.nix
+    ./modules/home-assistant-energy.nix
     ./modules/home-assistant-sensors.nix
     ./modules/immich.nix
     ./modules/jellyfin.nix

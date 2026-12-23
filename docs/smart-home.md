@@ -36,6 +36,18 @@ start. Entities are listed by id in `modules/home-assistant-entities.nix`: a
 device paired again gets a new id (`_2`), and its card says _entity not
 available_ until the id there is updated.
 
+## Energy
+
+_Energy_ in the sidebar is Home Assistant's own energy panel, declared in
+`modules/home-assistant-energy.nix` and written into `.storage/energy` on
+every start, so a change in its settings lasts until the next restart. There
+is no meter on the whole flat, so its grid is all the plugs added up
+(_Plugs power_ and _Plugs energy_, `modules/home-assistant-sensors.nix`), at
+34,11 ct/kWh (28,66 ct without VAT), and its devices are the same ones as the
+dashboard's power tiles. What is on no plug, such as the fridge, the lights or
+the stove, is not counted. The cost counts from the first start with it, at the
+price of the time: a new price changes only what comes after it.
+
 ## Automations
 
 Automations made in the UI go to `automations.yaml` in Home Assistant's

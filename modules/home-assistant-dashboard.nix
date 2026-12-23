@@ -182,60 +182,6 @@ let
     }) rooms;
   };
 
-  # what draws power, each once: the work desk's and the bathroom's plugs
-  # feed others (home-assistant-entities.nix), so what is left of each is
-  # worked out (home-assistant-sensors.nix) and they are not listed
-  consumers = [
-    {
-      power = e.workDeskPcPower;
-      energy = e.workDeskPcEnergy;
-      name = "Work Desk PC";
-      icon = "mdi:desktop-tower-monitor";
-    }
-    {
-      power = e.homeLabPower;
-      energy = e.homeLabEnergy;
-      name = "Home Lab";
-      icon = "mdi:server";
-    }
-    {
-      power = e.washingMachinePower;
-      energy = e.washingMachineEnergy;
-      name = "Washing Machine";
-      icon = "mdi:washing-machine";
-    }
-    {
-      power = e.bathroomChargerPower;
-      energy = e.bathroomChargerEnergy;
-      name = "Bathroom Charger";
-      icon = "mdi:power-plug-battery";
-    }
-    {
-      power = e.kettlePower;
-      energy = e.kettleEnergy;
-      name = "Kettle";
-      icon = "mdi:kettle";
-    }
-    {
-      power = e.riceCookerPower;
-      energy = e.riceCookerEnergy;
-      name = "Rice Cooker";
-      icon = "mdi:rice";
-    }
-    {
-      power = e.popcornPower;
-      energy = e.popcornEnergy;
-      name = "Popcorn Maker";
-      icon = "mdi:popcorn";
-    }
-    {
-      power = e.vacuumDockPower;
-      energy = e.vacuumDockEnergy;
-      name = "Stephan's Dock";
-      icon = "mdi:robot-vacuum";
-    }
-  ];
-
   # the air monitor's own verdict on the air, mostly its co2; from poor on
   # it is worth airing
   badAir = [
@@ -498,7 +444,7 @@ let
             inherit (c) icon;
             features = trend;
           }
-        ) consumers;
+        ) e.consumers;
       }
 
       {
@@ -596,7 +542,7 @@ let
             entities = map (c: {
               entity = c.energy;
               inherit (c) name;
-            }) consumers;
+            }) e.consumers;
           }
         ];
       }
