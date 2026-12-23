@@ -21,6 +21,9 @@
 
 [https://lab.antonkesy.de](https://lab.antonkesy.de) is a start page linking
 all of them, by name and by port, with a dot for whether each one answers;
+each card has the service's logo from [selfh.st/icons](https://selfh.st/icons/),
+pinned to a commit and fetched by hash at build time, or a plain glyph where
+there is none (`icons` in `modules/overview.nix`);
 `http://lab` lands there too. Its cards are listed in `modules/overview.nix`,
 and the build fails if a subdomain has no card. What has no page of its own -
 Zigbee, Thread, Bluetooth, Tailscale, the mirror, the backup, the certificate - gets

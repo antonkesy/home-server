@@ -214,6 +214,55 @@ let
     }
   ];
 
+  # the cards' icons, white on the card's colour: the logo from selfh.st's
+  # collection (CC BY 4.0, credited at the foot of the page) where it has one,
+  # pinned to a commit and fetched at build time, so a visit asks nothing of
+  # the internet; a plain glyph for the rest. a card without one shows its
+  # first letter
+  iconsCommit = "913c84ccbdd893d25c39c4c43eeb6a21d7f71a26";
+  selfhst =
+    name: hash:
+    pkgs.fetchurl {
+      url = "https://raw.githubusercontent.com/selfhst/icons/${iconsCommit}/svg/${name}-light.svg";
+      inherit hash;
+    };
+  glyph =
+    name: body:
+    pkgs.writeText "${name}.svg" ''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>'';
+  icons = {
+    jellyfin = selfhst "jellyfin" "sha256-lbOska/VZARe5/ER1GMCIx1pZDAcWgJ4Hd6yswPbPmg=";
+    immich = selfhst "immich" "sha256-fRpBuaEkqsOWeo6EPaM5STQyUjFWPKFelym1U0zeB/Y=";
+    audiobookshelf = selfhst "audiobookshelf" "sha256-VBWO998cOfumOVSQ3OeEEHzA/4BpGm8bE6Zy8bOY44A=";
+    metube = selfhst "metube" "sha256-5UzH3bfzaD1fkELpOJypaR+Eepx7qyw2gIYtvTnj8XQ=";
+    nextcloud = selfhst "nextcloud" "sha256-5X/4L1vRcT0xtZkC86iIAY50y//wDlMRWZWnN4foFXE=";
+    paperless = selfhst "paperless-ngx" "sha256-nPpzMTzWyzKO8nhziBMZ8EwMOzNaFLwfx/za4urbriM=";
+    forgejo = selfhst "forgejo" "sha256-Un3ClG7lTRrROxL2zO/hw9KjcIiHGWBc6mlYAIrYITA=";
+    homeAssistant = selfhst "home-assistant" "sha256-/X643fNSRrjEstR9jtWKBmLon1rYCU9/1lXzGgCGqmc=";
+    matter = selfhst "matter" "sha256-Z90/GWCWhgCFok/I2RJauEr1eJmZUqjrv2fM+qcLojw=";
+    zigbee = selfhst "zigbee" "sha256-0JEq0xefL1Ewi5eTi8rhLv2QyXwuSGSgmoWXuNl4p6A=";
+    thread = selfhst "thread" "sha256-yo0IJUQMNq0b/pSWtVABT9RdSFYOw19ZrLGF1YfKFww=";
+    bluetooth = selfhst "bluetooth" "sha256-xKOlYNKO+I8Y899BfNHqlQXpBPMQKINgvi+7alirofQ=";
+    speedtestTracker = selfhst "speedtest-tracker" "sha256-cqJ5RGiY6PzNpapAQW/QyeP1KnvIrGhjaWvK44Q+mRQ=";
+    pihole = selfhst "pi-hole" "sha256-g7zQhg7Zmmu+pctmHg9DLFcA3BeSjVMyucZwhSR8+PA=";
+    tailscale = selfhst "tailscale" "sha256-huVxAFCRyXVCraixmvdaiziJPPJFs7BWJPQPKntOC0Y=";
+    uptimeKuma = selfhst "uptime-kuma" "sha256-ew+1AJf/t4h/Fvhsik4li2bBKdLyhDcG9uwNWna2uLs=";
+    certificate = selfhst "lets-encrypt" "sha256-3/43T+TEAcf8i1mUmBvE1HEX859Gaq6Ss8wc+ICAK54=";
+    # a closed book
+    bookOrbit = glyph "bookOrbit" ''<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4"/>'';
+    # a note
+    musicGrabber = glyph "musicGrabber" ''<path d="M9 18V5l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>'';
+    # a sheet going into a scanner
+    yass = glyph "yass" ''<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 12V5h10v7M7 15.5h6"/>'';
+    # a speech bubble
+    gamja = glyph "gamja" ''<path d="M4 5h16v11H9l-5 4z"/>'';
+    # irc's channel sign
+    soju = glyph "soju" ''<path d="M10 4 8 20M16 4l-2 16M5 9h15M4 15h15"/>'';
+    # a stack of disks
+    storage = glyph "storage" ''<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'';
+    # an archive box
+    backup = glyph "backup" ''<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'';
+  };
+
   # Backups/lab: the backup dir as nextcloud names it, an external storage per
   # top-level directory of the array
   backupShare = lib.removePrefix "${settings.storage.root}/" settings.backup.dir;
@@ -455,7 +504,9 @@ let
     in
     ''
       <div class="card" data-key="${s.key}">
-        <span class="badge" style="--c: ${s.color}">${lib.substring 0 1 s.name}</span>
+        <span class="badge" style="--c: ${s.color}">${
+          if icons ? ${s.key} then ''<img src="/icons/${s.key}.svg" alt="">'' else lib.substring 0 1 s.name
+        }</span>
         <span class="text">
           ${
             if link == null then
@@ -582,6 +633,9 @@ let
         flex: none; display: grid; place-items: center; width: 42px; height: 42px;
         border-radius: 10px; background: var(--c); color: #fff; font-weight: 700; font-size: 19px;
       }
+      .badge img { display: block; width: 26px; height: 26px; }
+      footer { margin-top: 40px; text-align: center; font-size: 12px; color: var(--muted); }
+      footer a { color: inherit; }
       .text { display: flex; flex-direction: column; min-width: 0; }
       .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }
       .about { color: var(--muted); margin-top: 2px; }
@@ -681,6 +735,7 @@ let
           </div>
         </details>
       </div>
+      <footer>Icons from <a href="https://selfh.st/icons/">selfh.st/icons</a>, CC BY 4.0</footer>
     </main>
     <script>
       ${builtins.readFile ./overview-monitor.js}
@@ -714,6 +769,13 @@ let
     </script>
     </body>
     </html>
+  '';
+
+  # the page and its icons, as nginx serves them
+  site = pkgs.runCommand "overview" { } ''
+    mkdir -p $out/icons
+    cp ${page}/index.html $out/
+    ${lib.concatStrings (lib.mapAttrsToList (key: icon: "cp ${icon} $out/icons/${key}.svg\n") icons)}
   '';
 in
 {
@@ -761,7 +823,7 @@ in
     services.nginx.virtualHosts.${host} = {
       useACMEHost = domain;
       forceSSL = true;
-      root = page;
+      root = site;
       locations =
         lib.listToAttrs (
           map (
