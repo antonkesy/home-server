@@ -21,6 +21,13 @@
   homeLabPower = "sensor.grillplats_plug_power_3";
   homeLabEnergy = "sensor.grillplats_plug_energy_3";
   balconyDoor = "binary_sensor.myggbett_door_window_sensor_door";
+  # the door between the bedroom and the hall
+  connectingDoor = "binary_sensor.myggbett_door_window_sensor_door_4";
+  # ikea's alpstuga by the bed: co2, pm2.5 and its own verdict on the air,
+  # with a temperature and humidity of its own besides the timmerflotte's
+  airQuality = "sensor.alpstuga_air_quality_monitor_air_quality";
+  co2 = "sensor.alpstuga_air_quality_monitor_carbon_dioxide";
+  pm25 = "sensor.alpstuga_air_quality_monitor_pm2_5";
   radiator = "climate.radiator_thermostat_ii_m_2";
   # measured at the valve, so warmer than the room while it heats
   radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
@@ -48,6 +55,15 @@
       ];
 
   kitchenWindow = "binary_sensor.myggbett_door_window_sensor_door_2";
+  # the door sensors' ids do not follow the order they were paired in; the
+  # device names in home assistant say which is which
+  kitchenDoor = "binary_sensor.myggbett_door_window_sensor";
+  kettlePower = "sensor.grillplats_plug_power_6";
+  kettleEnergy = "sensor.grillplats_plug_energy_6";
+  riceCookerPower = "sensor.grillplats_plug_power_5";
+  riceCookerEnergy = "sensor.grillplats_plug_energy_5";
+  popcornPower = "sensor.grillplats_plug_power_7";
+  popcornEnergy = "sensor.grillplats_plug_energy_7";
   kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
   kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
 
@@ -61,12 +77,20 @@
   bathroomAllPower = "sensor.grillplats_plug_power_8";
   bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
   bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
+  bathroomDoor = "binary_sensor.myggbett_door_window_sensor_2";
+  # under the sink
+  waterLeak = "binary_sensor.klippbok_water_leak_sensor_water_leak";
+
+  frontDoor = "binary_sensor.myggbett_door_window_sensor_door_3";
+  entranceTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_4";
+  entranceHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_4";
 
   # worked out from others (home-assistant-sensors.nix); their ids come from
   # the names there. the dew point from each room's temperature and humidity
   bedroomDewPoint = "sensor.bedroom_dew_point";
   kitchenDewPoint = "sensor.kitchen_dew_point";
   bathroomDewPoint = "sensor.bathroom_dew_point";
+  entranceDewPoint = "sensor.entrance_dew_point";
   # the work desk less the home lab
   workDeskPcPower = "sensor.work_desk_pc_power";
   workDeskPcEnergy = "sensor.work_desk_pc_energy";
@@ -75,5 +99,8 @@
   bathroomChargerEnergy = "sensor.bathroom_charger_energy";
 
   vacuum = "vacuum.stephan";
+  # the dock's plug, in the bedroom
+  vacuumDockPower = "sensor.grillplats_plug_power_4";
+  vacuumDockEnergy = "sensor.grillplats_plug_energy_4";
   vacuumMap = "image.stephan_1225";
 }

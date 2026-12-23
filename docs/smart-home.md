@@ -9,17 +9,24 @@ account.
 
 The page Home Assistant opens on, _Overview_ in the sidebar, is declared in
 `modules/home-assistant-dashboard.nix`, so it is read-only in the UI; change
-it there and `just switch`. It is a sections dashboard by room, built only
-from cards Home Assistant ships:
+it there and `just switch`. It is a sections dashboard grouped by what
+things do rather than by room, built only from cards Home Assistant ships:
 
 - **Home**: a greeting with the weather and what is on or open, the forecast,
-  one section per room (lights, plugs, doors and windows, the radiator,
-  temperature and humidity), Stephan the vacuum with its map, 24-hour climate
-  graphs (temperature, humidity and the dew point worked out from both,
-  `modules/home-assistant-sensors.nix`), energy per day, the shopping list and
-  the router. Badges along the top only appear when something needs a look - a
-  door or window open, the vacuum off its dock or stuck, the internet down -
-  and a _Batteries low_ card only below 20 %.
+  then a section each for the lights; the heating (the radiator and the
+  heating schedule's sliders and times); the climate (temperature and
+  humidity per room, the bedroom's air quality, CO₂ and PM2.5); 24-hour
+  graphs of those, with the dew point worked out from temperature and
+  humidity (`modules/home-assistant-sensors.nix`); the doors and windows and
+  the water leak sensor under the bathroom sink; the power of everything on a
+  plug and its energy per day; Stephan the vacuum with its map; and the
+  router. A plug that feeds another (the work desk's, the bathroom's) is
+  shown as what is left of it, so nothing is counted twice. Badges along the
+  top only appear when something needs a look - the front door, balcony door
+  or kitchen window open, water under the sink, the air poor enough to open
+  a window, the vacuum off its dock or stuck, the internet down - and a
+  battery tile only below 20 %. The doors inside get no badge; they stand
+  open most of the day.
 - **Maintenance**: every battery, the vacuum's brushes and filters and its
   dock, pending firmware updates, backups, the automations.
 

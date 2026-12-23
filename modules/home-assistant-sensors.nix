@@ -47,6 +47,7 @@ in
         (dewPoint "Bedroom dew point" "bedroom_dew_point" e.bedroomTemp e.bedroomHumidity)
         (dewPoint "Kitchen dew point" "kitchen_dew_point" e.kitchenTemp e.kitchenHumidity)
         (dewPoint "Bathroom dew point" "bathroom_dew_point" e.bathroomTemp e.bathroomHumidity)
+        (dewPoint "Entrance dew point" "entrance_dew_point" e.entranceTemp e.entranceHumidity)
 
         # the home lab's plug is plugged into the work desk's, so the desk's
         # power less the home lab's is the pc (with the monitors and the rest

@@ -86,12 +86,36 @@ let
       name = "Bathroom sensor";
     }
     {
+      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_4";
+      name = "Entrance sensor";
+    }
+    {
       entity = "sensor.myggbett_door_window_sensor_battery";
       name = "Balcony door";
     }
     {
       entity = "sensor.myggbett_door_window_sensor_battery_2";
       name = "Kitchen window";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery_3";
+      name = "Front door";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery_5";
+      name = "Kitchen door";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery_6";
+      name = "Bathroom door";
+    }
+    {
+      entity = "sensor.myggbett_door_window_sensor_battery_4";
+      name = "Connecting door";
+    }
+    {
+      entity = "sensor.klippbok_water_leak_sensor_battery";
+      name = "Water leak sensor";
     }
     {
       entity = "sensor.bilresa_dual_button_battery_2";
@@ -103,16 +127,136 @@ let
     }
   ];
 
+  # the ways out; the doors inside stand open most of the day, so they get no
+  # badge and do not count in the greeting
+  openings = [
+    {
+      entity = e.balconyDoor;
+      name = "Balcony door";
+    }
+    {
+      entity = e.kitchenWindow;
+      name = "Kitchen window";
+    }
+    {
+      entity = e.frontDoor;
+      name = "Front door";
+    }
+  ];
+
+  # one entry per room with a temperature and humidity sensor, for the tiles
+  # and the graphs
+  rooms = [
+    {
+      name = "Living & Bedroom";
+      temp = e.bedroomTemp;
+      humidity = e.bedroomHumidity;
+      dewPoint = e.bedroomDewPoint;
+    }
+    {
+      name = "Kitchen";
+      temp = e.kitchenTemp;
+      humidity = e.kitchenHumidity;
+      dewPoint = e.kitchenDewPoint;
+    }
+    {
+      name = "Bathroom";
+      temp = e.bathroomTemp;
+      humidity = e.bathroomHumidity;
+      dewPoint = e.bathroomDewPoint;
+    }
+    {
+      name = "Entrance";
+      temp = e.entranceTemp;
+      humidity = e.entranceHumidity;
+      dewPoint = e.entranceDewPoint;
+    }
+  ];
+  roomGraph = title: key: {
+    type = "history-graph";
+    inherit title;
+    hours_to_show = 24;
+    entities = map (r: {
+      entity = r.${key};
+      inherit (r) name;
+    }) rooms;
+  };
+
+  # what draws power, each once: the work desk's and the bathroom's plugs
+  # feed others (home-assistant-entities.nix), so what is left of each is
+  # worked out (home-assistant-sensors.nix) and they are not listed
+  consumers = [
+    {
+      power = e.workDeskPcPower;
+      energy = e.workDeskPcEnergy;
+      name = "Work Desk PC";
+      icon = "mdi:desktop-tower-monitor";
+    }
+    {
+      power = e.homeLabPower;
+      energy = e.homeLabEnergy;
+      name = "Home Lab";
+      icon = "mdi:server";
+    }
+    {
+      power = e.washingMachinePower;
+      energy = e.washingMachineEnergy;
+      name = "Washing Machine";
+      icon = "mdi:washing-machine";
+    }
+    {
+      power = e.bathroomChargerPower;
+      energy = e.bathroomChargerEnergy;
+      name = "Bathroom Charger";
+      icon = "mdi:power-plug-battery";
+    }
+    {
+      power = e.kettlePower;
+      energy = e.kettleEnergy;
+      name = "Kettle";
+      icon = "mdi:kettle";
+    }
+    {
+      power = e.riceCookerPower;
+      energy = e.riceCookerEnergy;
+      name = "Rice Cooker";
+      icon = "mdi:rice";
+    }
+    {
+      power = e.popcornPower;
+      energy = e.popcornEnergy;
+      name = "Popcorn Maker";
+      icon = "mdi:popcorn";
+    }
+    {
+      power = e.vacuumDockPower;
+      energy = e.vacuumDockEnergy;
+      name = "Stephan's Dock";
+      icon = "mdi:robot-vacuum";
+    }
+  ];
+
+  # the air monitor's own verdict on the air, mostly its co2; from poor on
+  # it is worth airing
+  badAir = [
+    "poor"
+    "very_poor"
+    "extremely_poor"
+  ];
+
   # markdown here turns every line break into one, so a paragraph is one line
   greeting = ''
     {%- set h = now().hour -%}
     {%- set name = (state_attr('${e.person}', 'friendly_name') or 'there').split(' ')[0] -%}
     {%- set lights = states.light | selectattr('state', 'eq', 'on') | list | count -%}
-    {%- set open = [ '${e.balconyDoor}', '${e.kitchenWindow}' ] | select('is_state', 'on') | list | count -%}
+    {%- set open = [ ${
+      lib.concatMapStringsSep ", " (o: "'${o.entity}'") openings
+    } ] | select('is_state', 'on') | list | count -%}
     ## {{ 'Good morning' if 5 <= h < 12 else 'Good afternoon' if 12 <= h < 18 else 'Good evening' if 18 <= h < 23 else 'Good night' }}, {{ name }}
     {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside, {{ states('${e.bedroomTemp}') | float(0) | round(1) }} °C inside. {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }}, {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
   '';
 
+  # by what things do rather than by room
   home = {
     title = "Home";
     path = "home";
@@ -145,19 +289,34 @@ let
           "current_temperature"
         ];
       }
+    ]
+    ++ map (o: {
+      type = "entity";
+      inherit (o) entity name;
+      color = "red";
+      visibility = onlyWhen "on" o.entity;
+    }) openings
+    ++ [
       {
         type = "entity";
-        entity = e.balconyDoor;
-        name = "Balcony door";
+        entity = e.waterLeak;
+        name = "Water leak";
         color = "red";
-        visibility = onlyWhen "on" e.balconyDoor;
+        visibility = onlyWhen "on" e.waterLeak;
       }
       {
         type = "entity";
-        entity = e.kitchenWindow;
-        name = "Kitchen window";
-        color = "red";
-        visibility = onlyWhen "on" e.kitchenWindow;
+        entity = e.co2;
+        name = "Time to air";
+        icon = "mdi:window-open-variant";
+        color = "orange";
+        visibility = [
+          {
+            condition = "state";
+            entity = e.airQuality;
+            state = badAir;
+          }
+        ];
       }
       {
         type = "entity";
@@ -218,13 +377,16 @@ let
       {
         type = "grid";
         cards = [
-          (heading "Living Room & Bedroom" "mdi:sofa" [
-            e.bedroomTemp
-            e.bedroomHumidity
-          ])
+          (heading "Lights" "mdi:lightbulb-group" [ ])
           (tile e.ceilingLamp "Ceiling Lamp" { features = brightness; })
           (tile e.globeLight "Globe Light" { features = brightness; })
-          (tile e.balconyDoor "Balcony Door" { })
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Heating" "mdi:radiator" [ e.radiatorTemp ])
           {
             type = "thermostat";
             entity = e.radiator;
@@ -239,9 +401,15 @@ let
               }
             ];
           }
+          # off for the open balcony door (home-assistant-automations.nix)
+          (tile "input_boolean.radiator_off_balcony_door" "Off for the balcony door" {
+            color = "orange";
+            visibility = onlyWhen "on" "input_boolean.radiator_off_balcony_door";
+          })
           # the heating schedule (home-assistant-automations.nix): its two
           # targets, and when the night begins and ends; a tap on a time
           # opens its picker
+          (subheading "Schedule")
           (tile "input_number.heating_comfort" "Comfort" { features = slider; })
           (tile "input_number.heating_night_away" "Night & away" { features = slider; })
           (tile "input_datetime.heating_night" "Night from" { })
@@ -252,38 +420,100 @@ let
       {
         type = "grid";
         cards = [
-          (heading "Kitchen" "mdi:stove" [
-            e.kitchenTemp
-            e.kitchenHumidity
-          ])
-          (tile e.kitchenWindow "Left Window" { })
+          (heading "Climate" "mdi:thermometer" [ ])
+          (subheading "Temperature")
+        ]
+        ++ map (r: tile r.temp r.name { }) rooms
+        ++ [ (subheading "Humidity") ]
+        ++ map (r: tile r.humidity r.name { }) rooms
+        ++ [
+          (subheading "Air")
+          (tile e.airQuality "Air quality" { })
+          (tile e.co2 "CO₂" { features = trend; })
+          (tile e.pm25 "PM2.5" { })
+        ];
+      }
+
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          (heading "Climate history" "mdi:chart-line" [ ])
+          (roomGraph "Temperature" "temp")
+          (roomGraph "Humidity" "humidity")
+          # close to the temperature of a cold window or wall, water
+          # condenses there
+          (roomGraph "Dew point" "dewPoint")
+          {
+            type = "history-graph";
+            title = "CO₂";
+            hours_to_show = 24;
+            entities = [
+              {
+                entity = e.co2;
+                name = "Living & Bedroom";
+              }
+            ];
+          }
         ];
       }
 
       {
         type = "grid";
         cards = [
-          (heading "Bathroom" "mdi:bathtub" [
-            e.bathroomTemp
-            e.bathroomHumidity
-          ])
-          # the plugs' switches are left out on purpose: a tap would cut a
-          # wash
-          (tile e.washingMachinePower "Washing Machine" {
-            icon = "mdi:washing-machine";
+          (heading "Doors & windows" "mdi:door" [ ])
+          (tile e.frontDoor "Front Door" { })
+          (tile e.balconyDoor "Balcony Door" { })
+          (tile e.kitchenWindow "Kitchen Window" { })
+          (subheading "Inside")
+          (tile e.connectingDoor "Connecting Door" { })
+          (tile e.kitchenDoor "Kitchen Door" { })
+          (tile e.bathroomDoor "Bathroom Door" { })
+          (subheading "Water")
+          (tile e.waterLeak "Under the bathroom sink" { })
+        ];
+      }
+
+      # the plugs' switches are left out on purpose: a tap would cut a wash,
+      # or the home lab
+      {
+        type = "grid";
+        cards = [
+          (heading "Power" "mdi:flash" [ ])
+        ]
+        ++ map (
+          c:
+          tile c.power c.name {
+            inherit (c) icon;
             features = trend;
-          })
-          (tile e.bathroomChargerPower "Charger" {
-            icon = "mdi:power-plug-battery";
-            features = trend;
-          })
+          }
+        ) consumers;
+      }
+
+      {
+        type = "grid";
+        column_span = 2;
+        cards = [
+          (heading "Energy" "mdi:lightning-bolt" [ ])
+          {
+            type = "statistics-graph";
+            title = "Per day";
+            chart_type = "bar";
+            period = "day";
+            days_to_show = 7;
+            stat_types = [ "change" ];
+            entities = map (c: {
+              entity = c.energy;
+              inherit (c) name;
+            }) consumers;
+          }
         ];
       }
 
       {
         type = "grid";
         cards = [
-          (heading "Stephan" "mdi:robot-vacuum" [
+          (heading "Cleaning" "mdi:robot-vacuum" [
             "sensor.stephan_battery"
           ])
           (tile e.vacuum "Stephan" {
@@ -333,112 +563,6 @@ let
             entity = e.vacuumMap;
             show_name = false;
             show_state = false;
-          }
-        ];
-      }
-
-      {
-        type = "grid";
-        column_span = 2;
-        cards = [
-          (heading "Climate" "mdi:thermometer" [ ])
-          {
-            type = "history-graph";
-            title = "Temperature";
-            hours_to_show = 24;
-            entities = [
-              {
-                entity = e.bedroomTemp;
-                name = "Living Room & Bedroom";
-              }
-              {
-                entity = e.kitchenTemp;
-                name = "Kitchen";
-              }
-              {
-                entity = e.bathroomTemp;
-                name = "Bathroom";
-              }
-              {
-                entity = e.radiatorTemp;
-                name = "Radiator";
-              }
-            ];
-          }
-          {
-            type = "history-graph";
-            title = "Humidity";
-            hours_to_show = 24;
-            entities = [
-              {
-                entity = e.bedroomHumidity;
-                name = "Living Room & Bedroom";
-              }
-              {
-                entity = e.kitchenHumidity;
-                name = "Kitchen";
-              }
-              {
-                entity = e.bathroomHumidity;
-                name = "Bathroom";
-              }
-            ];
-          }
-          # close to the temperature of a cold window or wall, water
-          # condenses there
-          {
-            type = "history-graph";
-            title = "Dew point";
-            hours_to_show = 24;
-            entities = [
-              {
-                entity = e.bedroomDewPoint;
-                name = "Living Room & Bedroom";
-              }
-              {
-                entity = e.kitchenDewPoint;
-                name = "Kitchen";
-              }
-              {
-                entity = e.bathroomDewPoint;
-                name = "Bathroom";
-              }
-            ];
-          }
-        ];
-      }
-
-      {
-        type = "grid";
-        cards = [
-          (heading "Energy" "mdi:flash" [ ])
-          (tile e.workDeskPcPower "Work Desk PC" { features = trend; })
-          (tile e.homeLabPower "Home Lab" { features = trend; })
-          {
-            type = "statistics-graph";
-            title = "Per day";
-            chart_type = "bar";
-            period = "day";
-            days_to_show = 7;
-            stat_types = [ "change" ];
-            entities = [
-              {
-                entity = e.workDeskPcEnergy;
-                name = "Work Desk PC";
-              }
-              {
-                entity = e.homeLabEnergy;
-                name = "Home Lab";
-              }
-              {
-                entity = e.washingMachineEnergy;
-                name = "Washing Machine";
-              }
-              {
-                entity = e.bathroomChargerEnergy;
-                name = "Bathroom Charger";
-              }
-            ];
           }
         ];
       }
@@ -499,7 +623,9 @@ let
         type = "grid";
         cards = [
           (heading "Updates" "mdi:update" [ ])
-          # only the devices with an update waiting
+          # only the devices with an update waiting. a device paired again
+          # leaves its old entity behind, unavailable; the one listed is the
+          # one that reports
           {
             type = "entity-filter";
             card.type = "entities";
@@ -508,12 +634,24 @@ let
               "update.timmerflotte_temp_hmd_sensor_firmware"
               "update.timmerflotte_temp_hmd_sensor_firmware_2"
               "update.timmerflotte_temp_hmd_sensor_firmware_3"
+              "update.timmerflotte_temp_hmd_sensor_firmware_4"
+              "update.alpstuga_air_quality_monitor_firmware"
               "update.myggbett_door_window_sensor_firmware"
               "update.myggbett_door_window_sensor_firmware_2"
+              "update.myggbett_door_window_sensor_firmware_3"
+              "update.myggbett_door_window_sensor_firmware_4"
+              "update.myggbett_door_window_sensor_firmware_5"
+              "update.myggbett_door_window_sensor_firmware_6"
+              "update.klippbok_water_leak_sensor_firmware"
               "update.bilresa_dual_button_firmware_2"
               "update.bilresa_scroll_wheel_firmware_2"
               "update.grillplats_plug_firmware"
               "update.grillplats_plug_firmware_2"
+              "update.grillplats_plug_firmware_3"
+              "update.grillplats_plug_firmware_4"
+              "update.grillplats_plug_firmware_5"
+              "update.grillplats_plug_firmware_6"
+              "update.grillplats_plug_firmware_7"
               "update.grillplats_plug_firmware_8"
               "update.h60a1_firmware"
               "update.kajplats_e27_cws_globe_1055lm_firmware"
