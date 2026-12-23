@@ -340,6 +340,9 @@ let
     ];
 
     sections = [
+      # a row is as tall as its tallest section, so each row holds ones of
+      # about the same height: the short ones first, then heating, climate,
+      # doors and power, then the graphs, cleaning and energy
       {
         type = "grid";
         column_span = 2;
@@ -380,6 +383,17 @@ let
           (heading "Lights" "mdi:lightbulb-group" [ ])
           (tile e.ceilingLamp "Ceiling Lamp" { features = brightness; })
           (tile e.globeLight "Globe Light" { features = brightness; })
+        ];
+      }
+
+      {
+        type = "grid";
+        cards = [
+          (heading "Network" "mdi:router-wireless" [
+            "binary_sensor.archer_be550_wan_status"
+          ])
+          (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
+          (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
         ];
       }
 
@@ -436,30 +450,6 @@ let
 
       {
         type = "grid";
-        column_span = 2;
-        cards = [
-          (heading "Climate history" "mdi:chart-line" [ ])
-          (roomGraph "Temperature" "temp")
-          (roomGraph "Humidity" "humidity")
-          # close to the temperature of a cold window or wall, water
-          # condenses there
-          (roomGraph "Dew point" "dewPoint")
-          {
-            type = "history-graph";
-            title = "CO₂";
-            hours_to_show = 24;
-            entities = [
-              {
-                entity = e.co2;
-                name = "Living & Bedroom";
-              }
-            ];
-          }
-        ];
-      }
-
-      {
-        type = "grid";
         cards = [
           (heading "Doors & windows" "mdi:door" [ ])
           (tile e.frontDoor "Front Door" { })
@@ -494,18 +484,22 @@ let
         type = "grid";
         column_span = 2;
         cards = [
-          (heading "Energy" "mdi:lightning-bolt" [ ])
+          (heading "Climate history" "mdi:chart-line" [ ])
+          (roomGraph "Temperature" "temp")
+          (roomGraph "Humidity" "humidity")
+          # close to the temperature of a cold window or wall, water
+          # condenses there
+          (roomGraph "Dew point" "dewPoint")
           {
-            type = "statistics-graph";
-            title = "Per day";
-            chart_type = "bar";
-            period = "day";
-            days_to_show = 7;
-            stat_types = [ "change" ];
-            entities = map (c: {
-              entity = c.energy;
-              inherit (c) name;
-            }) consumers;
+            type = "history-graph";
+            title = "CO₂";
+            hours_to_show = 24;
+            entities = [
+              {
+                entity = e.co2;
+                name = "Living & Bedroom";
+              }
+            ];
           }
         ];
       }
@@ -570,11 +564,19 @@ let
       {
         type = "grid";
         cards = [
-          (heading "Network" "mdi:router-wireless" [
-            "binary_sensor.archer_be550_wan_status"
-          ])
-          (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
-          (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
+          (heading "Energy" "mdi:lightning-bolt" [ ])
+          {
+            type = "statistics-graph";
+            title = "Per day";
+            chart_type = "bar";
+            period = "day";
+            days_to_show = 7;
+            stat_types = [ "change" ];
+            entities = map (c: {
+              entity = c.energy;
+              inherit (c) name;
+            }) consumers;
+          }
         ];
       }
     ];
