@@ -59,6 +59,12 @@ let
   ];
   brightness = [ { type = "light-brightness"; } ];
   trend = [ { type = "trend-graph"; } ];
+  slider = [
+    {
+      type = "numeric-input";
+      style = "slider";
+    }
+  ];
 
   # the devices on batteries someone has to change; the vacuum and the phone
   # charge themselves
@@ -233,6 +239,9 @@ let
               }
             ];
           }
+          # the heating schedule's two targets (home-assistant-automations.nix)
+          (tile "input_number.heating_comfort" "Comfort" { features = slider; })
+          (tile "input_number.heating_night_away" "Night & away" { features = slider; })
         ];
       }
 
@@ -510,6 +519,7 @@ let
           (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
           (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
           (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off & on" { })
+          (tile "automation.heating_schedule" "Heating schedule" { })
           (tile "automation.bed_wheel_setting_1_ceiling_lamp" "Bed wheel 1 → Ceiling Lamp" { })
           (tile "automation.bed_wheel_setting_2_globe_light" "Bed wheel 2 → Globe Light" { })
           (subheading "Sun")

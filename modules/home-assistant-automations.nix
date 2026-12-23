@@ -26,6 +26,33 @@ let
     data.hvac_mode = mode;
   };
 
+  # the heating schedule: the radiator's target is the comfort temperature
+  # while someone is home by day, and the night & away one at night and while
+  # nobody is home. both are sliders on the dashboard; the times are here.
+  # only the target is set, never the mode: off stays off (as for the
+  # balcony door below)
+  heatingComfort = "input_number.heating_comfort";
+  heatingEco = "input_number.heating_night_away";
+  nightAt = "22:00";
+  morningAt = "06:30";
+  # away is any state but home, a zone other than home too; unknown, as right
+  # after a restart, counts as home
+  heatingTarget = ''
+    {%- set away = states('${e.person}') not in ['home', 'unknown', 'unavailable'] -%}
+    {%- set night = not (today_at('${morningAt}') <= now() < today_at('${nightAt}')) -%}
+    {{ states('${heatingEco}' if away or night else '${heatingComfort}') | float }}'';
+  heatingSlider = name: icon: min: max: {
+    inherit
+      name
+      icon
+      min
+      max
+      ;
+    step = 0.5;
+    unit_of_measurement = "°C";
+    mode = "slider";
+  };
+
   # the bed wheel: a setting per light. turned, it changes the light's
   # brightness, a step at the start of a turn and one every half second
   # while it goes on, however fast; a click toggles the light, once the time
@@ -156,7 +183,78 @@ in
       icon = "mdi:radiator-off";
     };
 
+    # no initial value, so a value set on the dashboard lasts a restart; the
+    # very first start begins at the minimum
+    input_number = {
+      heating_comfort = heatingSlider "Heating comfort" "mdi:sun-thermometer" 15 25;
+      heating_night_away = heatingSlider "Heating night & away" "mdi:snowflake-thermometer" 10 20;
+    };
+
     "automation nixos" = [
+      {
+        # the target worked out anew on whatever could change it; setting
+        # the one it already has does nothing
+        id = "heating_schedule";
+        alias = "Heating schedule";
+        mode = "queued";
+        triggers = [
+          {
+            trigger = "time";
+            at = nightAt;
+          }
+          {
+            trigger = "time";
+            at = morningAt;
+          }
+          {
+            trigger = "state";
+            entity_id = e.person;
+            to = "home";
+          }
+          # gone for 10 minutes, so a gps fix off for a moment changes nothing
+          {
+            trigger = "state";
+            entity_id = e.person;
+            not_to = [
+              "home"
+              "unknown"
+              "unavailable"
+            ];
+            for = "00:10:00";
+          }
+          {
+            trigger = "state";
+            entity_id = [
+              heatingComfort
+              heatingEco
+            ];
+          }
+          # back on the mesh, after a battery change or a restart
+          {
+            trigger = "state";
+            entity_id = e.radiator;
+            from = "unavailable";
+          }
+          {
+            trigger = "homeassistant";
+            event = "start";
+          }
+        ];
+        conditions = [
+          {
+            condition = "template";
+            value_template = "{{ has_value('${e.radiator}') }}";
+          }
+        ];
+        actions = [
+          {
+            action = "climate.set_temperature";
+            target.entity_id = e.radiator;
+            data.temperature = heatingTarget;
+          }
+        ];
+      }
+
       {
         # the radiator heats the balcony otherwise. only when it was already
         # heating as the door opened: turned on while the door stands open,
