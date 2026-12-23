@@ -401,6 +401,11 @@ let
     '';
   };
 
+  # the uptime panel reads uptime kuma's status page for lab
+  # (modules/uptime-kuma.nix), proxied here so the page asks its own host
+  kumaStatusPage = config.lab.uptimeKuma.statusPage;
+  kumaApi = "http://127.0.0.1:${toString ports.uptimeKuma}/api/status-page";
+
   sojuHost = config.services.soju.hostName;
   # the ircs port speaks no http, so the dot asks soju's local http socket
   sojuSocket = lib.removePrefix "http+unix://" (
@@ -506,9 +511,24 @@ let
         font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       main { max-width: 1320px; margin: 0 auto; padding: 40px 16px 56px; }
-      .layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start; }
+      /* the uptime panel is a column of its own where there is room for it;
+         narrower, a line above the cards that opens, and on a phone the
+         first thing */
+      .layout {
+        display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start;
+        grid-template-areas: "monitor kuma" "monitor services";
+      }
+      .monitor { grid-area: monitor; }
+      .services { grid-area: services; }
+      .kuma { grid-area: kuma; }
       .layout > * > :first-child h2, .layout > * > h2:first-child { margin-top: 0; }
-      @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+      @media (max-width: 880px) {
+        .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kuma" "monitor" "services"; }
+      }
+      @media (min-width: 1500px) {
+        main { max-width: 1760px; }
+        .layout { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "monitor services kuma"; }
+      }
       .panel {
         background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
         display: flex; flex-direction: column; gap: 14px;
@@ -576,6 +596,37 @@ let
       .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
       .dot.up { background: var(--up); }
       .dot.down { background: var(--down); }
+      .dot.pending { background: var(--warn); }
+      .dot.maintenance { background: var(--fill); }
+      .kuma summary { list-style: none; cursor: pointer; }
+      .kuma summary::-webkit-details-marker { display: none; }
+      .kuma summary h2 { margin: 0; display: flex; align-items: baseline; gap: 8px; }
+      .kuma summary h2::after { content: "▸"; margin-left: auto; }
+      .kuma[open] summary h2 { margin-bottom: 12px; }
+      .kuma[open] summary h2::after { content: "▾"; }
+      .kuma:not([open]) summary {
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px;
+      }
+      .kuma.pinned summary { cursor: default; }
+      .kuma.pinned summary h2::after { content: none; }
+      .state.up { color: var(--up); }
+      .state.down { color: var(--down); }
+      .state.pending { color: var(--warn); }
+      .ugroups { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+      .ugroups h3 { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
+      .ugroups h3:not(:first-child) { margin-top: 8px; }
+      .mon { display: flex; align-items: center; gap: 8px; }
+      .mon .dot { flex: none; }
+      .mname { flex: 0 0 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
+      .mname:hover { text-decoration: underline dotted; }
+      .beats { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 1px; height: 14px; overflow: hidden; }
+      .beats span { flex: none; width: 3px; border-radius: 1px; background: var(--up); }
+      .beats .down { background: var(--down); }
+      .beats .pending { background: var(--warn); }
+      .beats .maintenance { background: var(--fill); }
+      .upct { flex: none; width: 56px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+      a.more { text-decoration: underline dotted; }
+      a.more:hover { color: var(--fg); }
     </style>
     </head>
     <body>
@@ -622,10 +673,20 @@ let
         <div class="services">
           ${lib.concatMapStrings group groups}
         </div>
+        <details class="kuma" data-kuma="https://${fqdn "uptimeKuma"}">
+          <summary><h2>Uptime <span class="state">asking…</span></h2></summary>
+          <div class="panel">
+            <div class="ugroups"></div>
+            <a class="more" href="https://${fqdn "uptimeKuma"}/status/${kumaStatusPage}">Open the status page</a>
+          </div>
+        </details>
       </div>
     </main>
     <script>
       ${builtins.readFile ./overview-monitor.js}
+    </script>
+    <script>
+      ${builtins.readFile ./overview-uptime.js}
     </script>
     <script>
       // /up/<key> is proxied to the service on this same vhost; a 502 is down
@@ -730,6 +791,9 @@ in
               proxy_read_timeout 10s;
             '';
           };
+          # the uptime panel: the status page's monitors, and their beats
+          "= /uptime/page".proxyPass = "${kumaApi}/${kumaStatusPage}";
+          "= /uptime/beats".proxyPass = "${kumaApi}/heartbeat/${kumaStatusPage}";
         };
     };
   };

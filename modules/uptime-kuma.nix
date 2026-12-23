@@ -70,6 +70,23 @@ let
 
   monitors = cards ++ internet;
 
+  # the status page the start page shows on its right (modules/overview.nix),
+  # also at https://<subdomain>/status/<slug>
+  statusPage = {
+    slug = "lab";
+    title = settings.hostName;
+    groups = [
+      {
+        name = "Services";
+        monitors = map (m: m.name) cards;
+      }
+      {
+        name = "Internet";
+        monitors = map (m: m.name) internet;
+      }
+    ];
+  };
+
   setup = pkgs.writers.writePython3Bin "uptime-kuma-setup" {
     libraries = ps: [
       ps.python-socketio
@@ -79,7 +96,16 @@ let
   } (builtins.readFile ../scripts/uptime-kuma-setup.py);
 in
 {
-  services.uptime-kuma = {
+  options.lab.uptimeKuma.statusPage = lib.mkOption {
+    type = lib.types.str;
+    readOnly = true;
+    internal = true;
+    description = "The slug of the status page uptime-kuma-setup keeps.";
+  };
+
+  config.lab.uptimeKuma.statusPage = statusPage.slug;
+
+  config.services.uptime-kuma = {
     enable = true;
     settings = {
       # on every interface, like the rest (modules/tailscale.nix); nginx
@@ -91,8 +117,8 @@ in
 
   # reconciled on every start, like immich-setup and forgejo-setup; a
   # notification is the one thing set up by hand, in the ui
-  systemd.services.uptime-kuma-setup = {
-    description = "create the uptime kuma admin and a monitor per service";
+  config.systemd.services.uptime-kuma-setup = {
+    description = "create the uptime kuma admin, a monitor per service and the status page";
     wantedBy = [ "multi-user.target" ];
     after = [ "uptime-kuma.service" ];
     requires = [ "uptime-kuma.service" ];
@@ -103,6 +129,7 @@ in
       KUMA_USER = settings.user;
       KUMA_PASS_FILE = adminPass;
       KUMA_MONITORS = pkgs.writeText "uptime-kuma-monitors.json" (builtins.toJSON monitors);
+      KUMA_STATUS_PAGE = pkgs.writeText "uptime-kuma-status-page.json" (builtins.toJSON statusPage);
     };
     serviceConfig = {
       Type = "oneshot";

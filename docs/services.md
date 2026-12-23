@@ -28,7 +28,12 @@ a card too, its dot from a check on lab (`lab-status.socket`) whose answer is
 printed on the card; none of them wakes the disks. On the left, a resources
 panel: CPU, memory, swap, disks and network, and which service takes how much
 CPU and memory, measured live every five seconds by `scripts/lab-stats.sh`
-from the cgroup tree; containers are counted with their `podman-*` service. The names resolve on the LAN
+from the cgroup tree; containers are counted with their `podman-*` service.
+On the right, where the screen is wide enough, every Uptime Kuma monitor
+with its last checks and its uptime over 24 hours, from its status page
+([below](#uptime-kuma)); narrower, one line above the cards - all up, or
+which are down - that opens into the same list and stays as it was left.
+The names resolve on the LAN
 only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep working
 alongside them (`settings.nix`), for a client that does not use Pi-hole.
 
@@ -253,6 +258,16 @@ and puts the monitors in line on every switch, over Uptime Kuma's socket
 API: a new card gets a monitor, a dropped one loses it, and an edit to one
 in the UI is reset. A monitor added by hand in the UI is left alone; one
 with the same name as a card is taken over.
+
+It also keeps the status page `lab`, at
+[https://uptime.antonkesy.de/status/lab](https://uptime.antonkesy.de/status/lab),
+which the start page reads for its uptime panel (through
+`https://lab.antonkesy.de/uptime/page` and `/uptime/beats`): the cards'
+monitors under _Services_, the internet's under _Internet_, and one added by
+hand under _Other_. Its groups are set again on every run, so they are
+changed in `modules/uptime-kuma.nix`; its look (title, description, theme)
+is the UI's. A monitor added by hand shows up there once the setup runs
+again: `sudo systemctl restart uptime-kuma-setup`.
 
 Alerts are the one thing set up by hand: Settings > Notifications, add one
 (ntfy, email, Telegram, ...) with **Default enabled** and **Apply on all

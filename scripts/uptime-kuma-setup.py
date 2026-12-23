@@ -3,7 +3,10 @@
 # KUMA_MONITORS (a json list of monitors, each the fields uptime kuma's own
 # form would send, name and type at least) on every start: missing ones
 # are added, changed ones edited back, and ones this script made but no
-# longer listed deleted. a monitor added in the ui is left alone
+# longer listed deleted. a monitor added in the ui is left alone.
+# KUMA_STATUS_PAGE (slug, title and groups of monitor names) is the status
+# page the start page reads (modules/overview.nix): made if missing, and its
+# groups set again on every run; a monitor in no group goes in "Other"
 import json
 import os
 import sys
@@ -16,6 +19,7 @@ URL = os.environ["KUMA_URL"]
 USER = os.environ["KUMA_USER"]
 PASS_FILE = os.environ["KUMA_PASS_FILE"]
 MONITORS = os.environ["KUMA_MONITORS"]
+STATUS_PAGE = os.environ["KUMA_STATUS_PAGE"]
 
 # how a monitor is recognised as this script's
 MARK = "from modules/uptime-kuma.nix; edits here are reset on the next switch"
@@ -119,6 +123,7 @@ def main():
     time.sleep(1)
 
     have = {m["name"]: m for m in state["monitors"].values()}
+    ids = {name: m["id"] for name, m in have.items()}
     # a notification set to "default enabled" in the ui goes on every new
     # monitor, as the ui's own form does it
     defaults = {
@@ -130,7 +135,8 @@ def main():
     for name, want in desired.items():
         m = have.get(name)
         if m is None:
-            call("add", {**EMPTY, **want, "notificationIDList": defaults})
+            r = call("add", {**EMPTY, **want, "notificationIDList": defaults})
+            ids[name] = r["monitorID"]
             print(f"added {name}")
         elif differs(m, want):
             call("editMonitor", {**m, **want})
@@ -139,9 +145,41 @@ def main():
     for name, m in have.items():
         if m.get("description") == MARK and name not in desired:
             call("deleteMonitor", m["id"], False)
+            del ids[name]
             print(f"deleted {name}")
 
+    status_page(sio, call, ids)
     sio.disconnect()
+
+
+def status_page(sio, call, ids):
+    with open(STATUS_PAGE) as f:
+        page = json.load(f)
+    slug = page["slug"]
+    r = sio.call("getStatusPage", slug, timeout=30)
+    if not r.get("ok"):
+        call("addStatusPage", page["title"], slug)
+        print(f"added status page {slug}")
+        r = call("getStatusPage", slug)
+    config = r["config"]
+    # saved back as it was; the logo goes separately, and an icon that is
+    # still the default stays it
+    logo = config.get("icon") or ""
+    if logo.startswith("/icon"):
+        logo = ""
+
+    groups = []
+    placed = set()
+    for g in page["groups"]:
+        names = [n for n in g["monitors"] if n in ids]
+        placed.update(names)
+        groups.append({"name": g["name"], "monitorList": [{"id": ids[n]} for n in names]})
+    rest = sorted(n for n in ids if n not in placed)
+    if rest:
+        groups.append({"name": "Other", "monitorList": [{"id": ids[n]} for n in rest]})
+
+    call("saveStatusPage", slug, config, logo, groups)
+    print(f"status page {slug}: {sum(len(g['monitorList']) for g in groups)} monitors")
 
 
 main()
