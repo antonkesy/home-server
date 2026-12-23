@@ -18,6 +18,27 @@ let
       {{ (243.12 * g / (17.62 - g)) | round(1) }}'';
     availability = "{{ has_value('${temp}') and states('${humidity}') | float(0) > 0 }}";
   };
+
+  # a plug's power less that of the plug plugged into it. the two measure a
+  # little apart; at 0 rather than a few watts below while nothing else draws
+  powerLess = name: id: all: part: {
+    inherit name;
+    unique_id = id;
+    device_class = "power";
+    state_class = "measurement";
+    unit_of_measurement = "W";
+    state = "{{ [states('${all}') | float - states('${part}') | float, 0] | max | round(1) }}";
+    availability = "{{ has_value('${all}') and has_value('${part}') }}";
+  };
+  energyOf = name: id: source: {
+    platform = "integration";
+    inherit name source;
+    unique_id = id;
+    unit_prefix = "k";
+    unit_time = "h";
+    method = "left";
+    round = 3;
+  };
 in
 {
   services.home-assistant.config.template = [
@@ -29,33 +50,22 @@ in
 
         # the home lab's plug is plugged into the work desk's, so the desk's
         # power less the home lab's is the pc (with the monitors and the rest
-        # of the desk). the two plugs measure a little apart; at 0 rather than
-        # a few watts below while the pc is off
-        {
-          name = "Work Desk PC power";
-          unique_id = "work_desk_pc_power";
-          device_class = "power";
-          state_class = "measurement";
-          unit_of_measurement = "W";
-          state = "{{ [states('${e.deskPower}') | float - states('${e.homeLabPower}') | float, 0] | max | round(1) }}";
-          availability = "{{ has_value('${e.deskPower}') and has_value('${e.homeLabPower}') }}";
-        }
+        # of the desk)
+        (powerLess "Work Desk PC power" "work_desk_pc_power" e.deskPower e.homeLabPower)
+        # the same in the bathroom: the washing machine's plug is in the
+        # bathroom's, and what is left is the charger
+        (powerLess "Bathroom charger power" "bathroom_charger_power" e.bathroomAllPower
+          e.washingMachinePower
+        )
       ];
     }
   ];
 
-  # the pc's energy, summed from its power: the difference of the two plugs'
-  # counters would jump whenever one of them starts again from 0
+  # the pc's and the charger's energy, summed from their power: the
+  # difference of the two plugs' counters would jump whenever one of them
+  # starts again from 0
   services.home-assistant.config.sensor = [
-    {
-      platform = "integration";
-      name = "Work Desk PC energy";
-      unique_id = "work_desk_pc_energy";
-      source = e.workDeskPcPower;
-      unit_prefix = "k";
-      unit_time = "h";
-      method = "left";
-      round = 3;
-    }
+    (energyOf "Work Desk PC energy" "work_desk_pc_energy" e.workDeskPcPower)
+    (energyOf "Bathroom charger energy" "bathroom_charger_energy" e.bathroomChargerPower)
   ];
 }

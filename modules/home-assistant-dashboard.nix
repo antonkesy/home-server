@@ -267,9 +267,14 @@ let
             e.bathroomTemp
             e.bathroomHumidity
           ])
-          # the plug's switch is left out on purpose: a tap would cut a wash
+          # the plugs' switches are left out on purpose: a tap would cut a
+          # wash
           (tile e.washingMachinePower "Washing Machine" {
             icon = "mdi:washing-machine";
+            features = trend;
+          })
+          (tile e.bathroomChargerPower "Charger" {
+            icon = "mdi:power-plug-battery";
             features = trend;
           })
         ];
@@ -429,6 +434,10 @@ let
                 entity = e.washingMachineEnergy;
                 name = "Washing Machine";
               }
+              {
+                entity = e.bathroomChargerEnergy;
+                name = "Bathroom Charger";
+              }
             ];
           }
         ];
@@ -505,6 +514,7 @@ let
               "update.bilresa_scroll_wheel_firmware_2"
               "update.grillplats_plug_firmware"
               "update.grillplats_plug_firmware_2"
+              "update.grillplats_plug_firmware_8"
               "update.h60a1_firmware"
               "update.kajplats_e27_cws_globe_1055lm_firmware"
             ];

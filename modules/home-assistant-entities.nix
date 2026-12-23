@@ -51,9 +51,14 @@
   kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
   kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
 
-  # the washing machine's plug is left on; its power says whether it runs
+  # the washing machine's plug is left on; its power says whether it runs.
+  # it is plugged into the bathroom's own plug, which feeds the whole
+  # bathroom, the charger among it: the charger alone is worked out in
+  # home-assistant-sensors.nix. no switch of either plug is on the dashboard:
+  # a tap would cut a wash
   washingMachinePower = "sensor.grillplats_plug_power_2";
   washingMachineEnergy = "sensor.grillplats_plug_energy_2";
+  bathroomAllPower = "sensor.grillplats_plug_power_8";
   bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
   bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
 
@@ -65,6 +70,9 @@
   # the work desk less the home lab
   workDeskPcPower = "sensor.work_desk_pc_power";
   workDeskPcEnergy = "sensor.work_desk_pc_energy";
+  # the bathroom less the washing machine
+  bathroomChargerPower = "sensor.bathroom_charger_power";
+  bathroomChargerEnergy = "sensor.bathroom_charger_energy";
 
   vacuum = "vacuum.stephan";
   vacuumMap = "image.stephan_1225";
