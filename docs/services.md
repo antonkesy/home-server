@@ -250,11 +250,11 @@ Tailscale - are watched too. A service is down after two misses in a row, so
 a restart during a switch raises no alert.
 
 Five more watch the internet line, from the router out: a ping to the
-router (the LAN), pings to 1.1.1.1 and 9.9.9.9 (the line, its latency as
-their response time; two providers, so one of them being down is not taken
-for the line), a public name resolved through Pi-hole (DNS) and a page
-fetched over HTTPS (all of it together). The speed is Speedtest Tracker's,
-below.
+router (the LAN), pings to one.one.one.one and dns.quad9.net (the line,
+its latency as their response time; two providers, so one of them being
+down is not taken for the line), a public name resolved through Pi-hole
+(DNS) and a page fetched over HTTPS (all of it together). The speed is
+Speedtest Tracker's, below.
 
 `uptime-kuma-setup` creates the admin `ak` (password in `just passwords`)
 and puts the monitors in line on every switch, over Uptime Kuma's socket

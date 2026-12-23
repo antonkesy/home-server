@@ -685,7 +685,7 @@ let
     </head>
     <body>
     <main>
-      <header><h1>${settings.hostName}</h1><span>${settings.lan.address}</span></header>
+      <header><h1>${settings.hostName}</h1><span>${host}</span></header>
       <div class="layout">
         <aside class="monitor" aria-label="System monitor">
           <h2>Resources <span class="state">measuring…</span></h2>

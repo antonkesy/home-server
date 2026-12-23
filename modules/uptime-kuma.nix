@@ -43,12 +43,14 @@ let
   # the line, from the router out: the router answering is the LAN, the two
   # public resolvers are the line (two, so one provider's outage is not
   # mistaken for the line's), a public name through pi-hole is DNS, and a
-  # page over https is all of it together. the speed is speedtest tracker's
+  # page over https is all of it together. the resolvers by their names, as
+  # the start page shows them, which the host resolves through upstreamDns
+  # (modules/pihole.nix), not pi-hole. the speed is speedtest tracker's
   # (modules/speedtest-tracker.nix), whose card is above
   internet = [
     (ping "Router" settings.lan.router)
-    (ping "Internet: Cloudflare (1.1.1.1)" "1.1.1.1")
-    (ping "Internet: Quad9 (9.9.9.9)" "9.9.9.9")
+    (ping "Internet: Cloudflare (one.one.one.one)" "one.one.one.one")
+    (ping "Internet: Quad9 (dns.quad9.net)" "dns.quad9.net")
     {
       name = "Internet: DNS through Pi-hole";
       type = "dns";
