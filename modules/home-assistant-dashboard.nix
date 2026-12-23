@@ -352,6 +352,13 @@ let
             text_only = true;
             content = greeting;
           }
+          # away by hand (home-assistant-automations.nix): a tap turns it on,
+          # and it stays on until tapped again
+          (tile e.away "Away" {
+            color = "deep-orange";
+            tap_action.action = "toggle";
+            icon_tap_action.action = "toggle";
+          })
           {
             type = "weather-forecast";
             entity = e.weather;

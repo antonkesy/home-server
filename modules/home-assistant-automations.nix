@@ -35,11 +35,12 @@ let
   heatingEco = "input_number.heating_night_away";
   nightAt = "input_datetime.heating_night";
   morningAt = "input_datetime.heating_morning";
-  # away is any state but home, a zone other than home too; unknown, as right
-  # after a restart, counts as home. the night may also begin after midnight,
-  # before the morning; both at the same time, there is none
+  # away is the away switch on, or the person in any state but home, a zone
+  # other than home too; unknown, as right after a restart, counts as home.
+  # the night may also begin after midnight, before the morning; both at the
+  # same time, there is none
   heatingTarget = ''
-    {%- set away = states('${e.person}') not in ['home', 'unknown', 'unavailable'] -%}
+    {%- set away = is_state('${e.away}', 'on') or states('${e.person}') not in ['home', 'unknown', 'unavailable'] -%}
     {%- set m = today_at(states('${morningAt}')) -%}
     {%- set n = today_at(states('${nightAt}')) -%}
     {%- set night = (now() >= n or now() < m) if m < n else (n <= now() < m) -%}
@@ -181,9 +182,17 @@ in
     # on while the radiator is off because the balcony door stands open; it
     # lasts a restart (no initial value), so the door closed after one still
     # turns the radiator back on
-    input_boolean.radiator_off_balcony_door = {
-      name = "Radiator off for balcony door";
-      icon = "mdi:radiator-off";
+    input_boolean = {
+      radiator_off_balcony_door = {
+        name = "Radiator off for balcony door";
+        icon = "mdi:radiator-off";
+      };
+      # away by hand, for when the phone stays home or reports nothing; no
+      # initial value either, so it stays on over a restart until turned off
+      away = {
+        name = "Away";
+        icon = "mdi:home-export-outline";
+      };
     };
 
     # no initial value, so a value set on the dashboard lasts a restart; the
@@ -244,6 +253,7 @@ in
           {
             trigger = "state";
             entity_id = [
+              e.away
               heatingComfort
               heatingEco
               nightAt

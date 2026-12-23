@@ -7,6 +7,9 @@
 # uses it then finds "entity not available" until the id here is updated
 {
   person = "person.anton_kesy";
+  # set by hand on the dashboard, away whatever the phone says; it stays on
+  # until turned off again (home-assistant-automations.nix)
+  away = "input_boolean.away";
   weather = "weather.forecast_home";
 
   # living room and bedroom are one room, a wardrobe between them; one
