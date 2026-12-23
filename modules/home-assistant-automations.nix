@@ -28,18 +28,21 @@ let
 
   # the heating schedule: the radiator's target is the comfort temperature
   # while someone is home by day, and the night & away one at night and while
-  # nobody is home. both are sliders on the dashboard; the times are here.
-  # only the target is set, never the mode: off stays off (as for the
-  # balcony door below)
+  # nobody is home. the two temperatures and the two times are all on the
+  # dashboard. only the target is set, never the mode: off stays off (as for
+  # the balcony door below)
   heatingComfort = "input_number.heating_comfort";
   heatingEco = "input_number.heating_night_away";
-  nightAt = "22:00";
-  morningAt = "06:30";
+  nightAt = "input_datetime.heating_night";
+  morningAt = "input_datetime.heating_morning";
   # away is any state but home, a zone other than home too; unknown, as right
-  # after a restart, counts as home
+  # after a restart, counts as home. the night may also begin after midnight,
+  # before the morning; both at the same time, there is none
   heatingTarget = ''
     {%- set away = states('${e.person}') not in ['home', 'unknown', 'unavailable'] -%}
-    {%- set night = not (today_at('${morningAt}') <= now() < today_at('${nightAt}')) -%}
+    {%- set m = today_at(states('${morningAt}')) -%}
+    {%- set n = today_at(states('${nightAt}')) -%}
+    {%- set night = (now() >= n or now() < m) if m < n else (n <= now() < m) -%}
     {{ states('${heatingEco}' if away or night else '${heatingComfort}') | float }}'';
   heatingSlider = name: icon: min: max: {
     inherit
@@ -189,6 +192,22 @@ in
       heating_comfort = heatingSlider "Heating comfort" "mdi:sun-thermometer" 15 25;
       heating_night_away = heatingSlider "Heating night & away" "mdi:snowflake-thermometer" 10 20;
     };
+    # the same for the times; the first start begins at 00:00 for both, which
+    # is no night at all
+    input_datetime = {
+      heating_night = {
+        name = "Heating night from";
+        icon = "mdi:weather-night";
+        has_date = false;
+        has_time = true;
+      };
+      heating_morning = {
+        name = "Heating morning from";
+        icon = "mdi:weather-sunset-up";
+        has_date = false;
+        has_time = true;
+      };
+    };
 
     "automation nixos" = [
       {
@@ -227,6 +246,8 @@ in
             entity_id = [
               heatingComfort
               heatingEco
+              nightAt
+              morningAt
             ];
           }
           # back on the mesh, after a battery change or a restart

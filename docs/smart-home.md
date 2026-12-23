@@ -36,14 +36,16 @@ state. A few are declared in `modules/home-assistant-automations.nix`
 instead, read-only in the UI:
 
 - **Heating schedule**: the radiator's target temperature is _Comfort_
-  while you are home by day, and _Night & away_ from 22:00 to 06:30 and while
-  you are away (10 minutes gone, so a GPS fix off for a moment changes
-  nothing; back home it is at once). Both are sliders under the radiator on
-  the dashboard, and last a restart; the times are `nightAt` and `morningAt`
-  in the module. It sets only the target, never the mode, so a radiator
-  turned off stays off. A target set by hand on the thermostat lasts until
-  the next change: the night, the morning, leaving, coming home or a slider.
-  On the very first start the sliders sit at their minimum, 15 and 10 °C.
+  while you are home by day, and _Night & away_ from _Night from_ to
+  _Morning from_ and while you are away (10 minutes gone, so a GPS fix off
+  for a moment changes nothing; back home it is at once). All four are under
+  the radiator on the dashboard, the temperatures as sliders, the times
+  opening a picker on a tap, and last a restart. The night may begin after
+  midnight. It sets only the target, never the mode, so a radiator turned off
+  stays off. A target set by hand on the thermostat lasts until the next
+  change: the night, the morning, leaving, coming home or one of the four.
+  On the very first start the sliders sit at their minimum, 15 and 10 °C,
+  and both times at 00:00, which is no night at all.
 - **Radiator off while balcony door open**: the balcony door open for a
   minute turns the radiator off, if it was heating when the door opened.
   Closing the door turns it back on, unless someone has turned it on in the

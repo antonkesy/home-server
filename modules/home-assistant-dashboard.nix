@@ -239,9 +239,13 @@ let
               }
             ];
           }
-          # the heating schedule's two targets (home-assistant-automations.nix)
+          # the heating schedule (home-assistant-automations.nix): its two
+          # targets, and when the night begins and ends; a tap on a time
+          # opens its picker
           (tile "input_number.heating_comfort" "Comfort" { features = slider; })
           (tile "input_number.heating_night_away" "Night & away" { features = slider; })
+          (tile "input_datetime.heating_night" "Night from" { })
+          (tile "input_datetime.heating_morning" "Morning from" { })
         ];
       }
 
