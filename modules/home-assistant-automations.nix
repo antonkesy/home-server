@@ -27,12 +27,15 @@ let
   };
 
   # the heating schedule: the radiator's target is the comfort temperature
-  # while someone is home by day, and the night & away one at night and while
-  # nobody is home. the two temperatures and the two times are all on the
-  # dashboard. only the target is set, never the mode: off stays off (as for
-  # the balcony door below)
+  # while someone is home by day, the night one at night and the away one
+  # while nobody is home, night or day. the three temperatures and the two
+  # times are all on the dashboard. only the target is set, never the mode:
+  # off stays off (as for the balcony door below)
   heatingComfort = "input_number.heating_comfort";
-  heatingEco = "input_number.heating_night_away";
+  # once the night's and the away's together, hence its id; kept, so is the
+  # value set on the dashboard
+  heatingNight = "input_number.heating_night_away";
+  heatingAway = "input_number.heating_away";
   nightAt = "input_datetime.heating_night";
   morningAt = "input_datetime.heating_morning";
   # away is the away switch on, or the person in any state but home, a zone
@@ -44,7 +47,7 @@ let
     {%- set m = today_at(states('${morningAt}')) -%}
     {%- set n = today_at(states('${nightAt}')) -%}
     {%- set night = (now() >= n or now() < m) if m < n else (n <= now() < m) -%}
-    {{ states('${heatingEco}' if away or night else '${heatingComfort}') | float }}'';
+    {{ states('${heatingAway}' if away else '${heatingNight}' if night else '${heatingComfort}') | float }}'';
   heatingSlider = name: icon: min: max: {
     inherit
       name
@@ -199,7 +202,8 @@ in
     # very first start begins at the minimum
     input_number = {
       heating_comfort = heatingSlider "Heating comfort" "mdi:sun-thermometer" 15 25;
-      heating_night_away = heatingSlider "Heating night & away" "mdi:snowflake-thermometer" 10 20;
+      heating_night_away = heatingSlider "Heating night" "mdi:snowflake-thermometer" 10 20;
+      heating_away = heatingSlider "Heating away" "mdi:home-export-outline" 10 20;
     };
     # the same for the times; the first start begins at 00:00 for both, which
     # is no night at all
@@ -255,7 +259,8 @@ in
             entity_id = [
               e.away
               heatingComfort
-              heatingEco
+              heatingNight
+              heatingAway
               nightAt
               morningAt
             ];

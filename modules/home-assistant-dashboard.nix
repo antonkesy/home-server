@@ -473,12 +473,13 @@ let
             color = "orange";
             visibility = onlyWhen "on" "input_boolean.radiator_off_balcony_door";
           })
-          # the heating schedule (home-assistant-automations.nix): its two
+          # the heating schedule (home-assistant-automations.nix): its three
           # targets, and when the night begins and ends; a tap on a time
           # opens its picker
           (subheading "Schedule")
           (tile "input_number.heating_comfort" "Comfort" { features = slider; })
-          (tile "input_number.heating_night_away" "Night & away" { features = slider; })
+          (tile "input_number.heating_night_away" "Night" { features = slider; })
+          (tile "input_number.heating_away" "Away" { features = slider; })
           (tile "input_datetime.heating_night" "Night from" { })
           (tile "input_datetime.heating_morning" "Morning from" { })
         ];
