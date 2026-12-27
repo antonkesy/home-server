@@ -144,6 +144,9 @@ in
     unitConfig.RequiresMountsFor = [ bcfg.dir ];
     path = [ pkgs.coreutils ];
     serviceConfig.ExecStartPre = lib.mkBefore [ "${pgid}" ];
+    # the app exits on SIGTERM with 128 + 15 rather than 0, so every stop
+    # (the weekly backup's, a switch's) was logged as a failure
+    serviceConfig.SuccessExitStatus = [ 143 ];
   };
 
   # the first account, over the token-gated setup endpoint; the counterpart
