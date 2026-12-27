@@ -49,29 +49,58 @@ after a sync.
 ## Offsite disks
 
 External disks that live somewhere else get the whole array, in turn, as
-[borg](https://borgbackup.readthedocs.io/) repos: NixOS's own
-`services.borgbackup.jobs`, one job per disk (`modules/offsite.nix`,
-`offsite` in `settings.nix`). Plugging a listed disk into lab starts its job
-(a udev rule on the disk's label): it mounts the disk, backs up
-`/mnt/storage`, prunes to `offsite.keep` (the newest and one a month for
-six months) and unmounts it again. Encrypted by borg (`repokey-blake2`),
-deduplicated, so a run after the first only adds what changed, and a file
-deleted on the array is still in the older archives.
+[borg](https://borgbackup.readthedocs.io/) repos, one per disk, backed up from
+[Borg UI](https://github.com/karanhudia/borg-ui) at
+[borg.antonkesy.de](https://borg.antonkesy.de) (`modules/offsite.nix`,
+`offsite` in `settings.nix`). Encrypted (`repokey-blake2`), deduplicated: a
+run after the first only adds what changed, and a file deleted on the array
+is still in the older archives until they are pruned.
 
 The reminder is Uptime Kuma: a push monitor per disk, _Offsite: <disk>_ in
-the start page's uptime list. A finished job pushes, so its disk is green,
-with _backed up, safe to unplug_; a disk not backed up for its turn
-(`everyDays` times the number of disks, 60 days with two) turns red - that is
-the one to plug in. A failed job pushes red at once, and shows in the start
-page's failures.
+the start page's uptime list. A disk not backed up for its turn (`everyDays`
+times the number of disks, 60 days with two) turns red: that is the one to
+plug in. A finished backup turns it green.
 
-A new disk: plug it in, find it with `lsblk`, then
-`just offsite-init /dev/sdX offsite-a` with a name from `offsite.disks`.
-`mkfs.ext4` asks before it overwrites a filesystem and refuses a disk in use,
-so not the system disk or the array's. It makes the repo's directory and
-runs the first backup, about 1.5 TB, for some hours. After that, plugging it
-in is all; `just offsite offsite-a` runs it without replugging. A disk more is
-a name more in `offsite.disks`, then `just switch`.
+A backup: plug the disk into the reader on lab, open Borg UI, run the disk's
+backup plan. The disk is mounted when Borg UI opens it, and unmounted a
+minute after the backup; unplug it once the monitor is green and a minute
+has passed (`findmnt /mnt/offsite/<disk>` says nothing then).
+
+### A new disk
+
+1. Plug it in and run `just offsite-init offsite-a`, with a name from
+   `offsite.disks`. It looks for the one disk that is not the system disk,
+   not one of the array's and not mounted, shows its model, serial, size
+   and what is on it, and asks for the name before it **erases** it. It
+   formats it ext4, labelled with the name, and makes the repo's directory.
+   With two such disks plugged in it lists them and wants the device too:
+   `just offsite-init offsite-a /dev/sdX`.
+2. In Borg UI, _Repositories_, a new local repository at
+   `/offsite/offsite-a/borg`, encryption `repokey-blake2`, the passphrase
+   from `just passwords` (`offsite`): the same passphrase for every disk.
+3. A backup plan into it: source `/local/storage` (the array, read-only),
+   exclude `/local/storage/lost+found`, compression `auto,zstd`; prune to
+   keep 6 monthly; no schedule, it runs from the button.
+4. A post-backup script on the plan, for the reminder (the disk's name in
+   the URL):
+
+   ```bash
+   s=up
+   [ "$BORG_UI_BACKUP_STATUS" = failure ] && s=down
+   curl -fsS -m 10 -o /dev/null \
+     "http://host.containers.internal:3001/api/push/lab-offsite-a?status=$s&msg=$BORG_UI_BACKUP_STATUS"
+   ```
+
+5. Run the plan. The first run copies the whole array, some hours.
+
+A disk more is a name more in `offsite.disks` (its Kuma monitor), then
+`just switch`, then the steps above.
+
+Borg UI's first login is `admin` with the password from `just passwords`;
+it asks for a new one at once. Answer _No thanks_ to its analytics
+question; its licence check and the backend's error reports are off
+(`modules/offsite.nix`). Its database, with the repos, plans and scripts,
+is in the weekly archive (`/var/lib/borg-ui`).
 
 The passphrase is in the weekly archive and in `just passwords` (`offsite`).
 Keep it somewhere else too, e.g. a password manager: with lab gone, it is the
@@ -80,7 +109,7 @@ only way into the disks. On any machine with borg:
 ```bash
 sudo mount /dev/disk/by-label/offsite-a /mnt
 borg list /mnt/borg                      # asks for the passphrase
-borg extract /mnt/borg::<archive> mnt/storage/Photos
+borg extract /mnt/borg::<archive> local/storage/Photos
 ```
 
 ## Restore

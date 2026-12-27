@@ -50,7 +50,7 @@ rollback:
 
 # Unit status
 status:
-    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service thread-onlink-route.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service imaginary.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service paperless-scheduler.service paperless-task-queue.service immich-server.service immich-machine-learning.service immich-setup.service tailscaled.service wpa_supplicant.service wifi-watchdog.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service podman-speedtest-tracker.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
+    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service thread-onlink-route.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service imaginary.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service paperless-scheduler.service paperless-task-queue.service immich-server.service immich-machine-learning.service immich-setup.service tailscaled.service wpa_supplicant.service wifi-watchdog.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-borg-ui.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service podman-speedtest-tracker.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
 # Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
 ssh-key:
@@ -89,18 +89,43 @@ backup dest="":
 restore archive="":
     sudo lab-restore "{{ archive }}"
 
-# Erase an external disk (`lsblk` says which /dev/sdX) and make it offsite disk <name>, one of offsite.disks in settings.nix; then back up onto it
-offsite-init device name:
-    sudo mkfs.ext4 -m 0 -L "{{ name }}" "{{ device }}"
+# Wipe the plugged-in external disk and make it offsite disk <name> (one of offsite.disks in settings.nix), after showing it and asking; the device only if more than one is plugged in
+offsite-init name device="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    name={{ quote(name) }} device={{ quote(device) }}
+    nix eval --json --file "{{ settings }}" offsite.disks | jq -e --arg n "$name" 'index($n) != null' >/dev/null \
+      || { echo "$name is not in offsite.disks in settings.nix" >&2; exit 1; }
+    # whole disks with nothing on them mounted, no array member and no swap:
+    # never the system disk, the array's two (on usb too) or zram
+    spare=()
+    while read -r d type; do
+      [ "$type" = disk ] || continue
+      lsblk -nro FSTYPE,MOUNTPOINTS "$d" | grep -qE '^(linux_raid_member|swap)|[[:space:]]/' && continue
+      spare+=("$d")
+    done < <(lsblk -dnpo NAME,TYPE)
+    if [ -z "$device" ]; then
+      case ${#spare[@]} in
+        0) echo "no spare disk plugged in: is it in the reader, is the reader on? (lsblk)" >&2; exit 1 ;;
+        1) device=${spare[0]} ;;
+        *) lsblk -o NAME,TRAN,SIZE,MODEL,SERIAL,FSTYPE,LABEL "${spare[@]}"
+           echo "more than one spare disk: just offsite-init $name /dev/sdX" >&2; exit 1 ;;
+      esac
+    elif ! printf '%s\n' "${spare[@]}" | grep -qx -- "$device"; then
+      echo "$device is not a spare disk: it is in use, or not a whole disk" >&2; exit 1
+    fi
+    lsblk -o NAME,TRAN,SIZE,MODEL,SERIAL,FSTYPE,LABEL "$device"
+    echo
+    echo "everything on $device is erased, and it becomes $name"
+    read -rp "type $name to go on: " answer
+    [ "$answer" = "$name" ] || { echo "nothing done" >&2; exit 1; }
+    # its partitions first, then the disk: no old signature is left to confuse udev
+    lsblk -lnpo NAME "$device" | tac | xargs sudo wipefs -aq
+    sudo mkfs.ext4 -q -m 0 -L "$name" "$device"
     sudo udevadm settle
-    sudo systemctl start "$(systemd-escape -p --suffix=mount /mnt/offsite/{{ name }})"
-    sudo mkdir /mnt/offsite/{{ name }}/borg
-    just --justfile "{{ justfile() }}" offsite "{{ name }}"
-
-# Back up onto a plugged-in offsite disk now, as plugging it in does; waits until it is done
-offsite name:
-    sudo systemctl start --wait "borgbackup-job-{{ name }}.service"
-    @echo "{{ name }} backed up and unmounted, safe to unplug"
+    # the first access mounts it (modules/offsite.nix); the repo is ak's, as borg ui is
+    sudo install -d -o "$(nix eval --raw --file "{{ settings }}" user)" -g "$(nix eval --raw --file "{{ settings }}" group)" -m 0700 "/mnt/offsite/$name/borg"
+    echo "$name is ready: make its repo in borg ui, /offsite/$name/borg (docs/backup.md)"
 
 # Fresh machine: hardware config, install, restore
 migrate: hardware install restore
@@ -108,7 +133,7 @@ migrate: hardware install restore
 # Free space on / and the array, then the big directories
 disk:
     df -h / /mnt/storage
-    sudo du -shxc /var/lib/nextcloud/data /var/lib/immich /var/cache/immich /var/lib/musicgrabber /var/lib/metube /var/lib/bookorbit /var/lib/forgejo /var/lib/private/forgejo-runner /var/lib/soju /var/cache/jellyfin /var/lib/jellyfin/metadata /var/lib/audiobookshelf/metadata /var/lib/paperless /var/lib/hass /var/lib/pihole /var/lib/redis-nextcloud /var/lib/redis-paperless /var/lib/containers/storage 2>/dev/null || true
+    sudo du -shxc /var/lib/nextcloud/data /var/lib/immich /var/cache/immich /var/lib/musicgrabber /var/lib/metube /var/lib/borg-ui /var/cache/borg-ui /var/lib/bookorbit /var/lib/forgejo /var/lib/private/forgejo-runner /var/lib/soju /var/cache/jellyfin /var/lib/jellyfin/metadata /var/lib/audiobookshelf/metadata /var/lib/paperless /var/lib/hass /var/lib/pihole /var/lib/redis-nextcloud /var/lib/redis-paperless /var/lib/containers/storage 2>/dev/null || true
 
 # Mirror health and disk power state; "clean" is good, "degraded" needs a disk
 storage:
@@ -346,3 +371,4 @@ passwords:
     show speedtest "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/speedtest-tracker/admin-pass 2>/dev/null || true)"
     show uptime-kuma "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/private/uptime-kuma/admin-pass 2>/dev/null || true)"
     show offsite - "$(sudo cat /var/lib/offsite/passphrase 2>/dev/null || true)"
+    show borg-ui admin "$(sudo sed -n 's/^INITIAL_ADMIN_PASSWORD=//p' /var/lib/offsite/borg-ui.env 2>/dev/null || true) (first login only)"

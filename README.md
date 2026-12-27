@@ -50,8 +50,9 @@ is open to the internet. Ports, logins and apps per service are in
 - **Backed up weekly, and offsite monthly.** Every Sunday the settings,
   passwords and databases go into an archive on the mirror. Once a month an
   external disk is due, shown red in the start page's uptime list; plugged
-  into lab, it gets an encrypted borg backup of the whole mirror, archives
-  included, and turns green when it can be unplugged.
+  into lab, it gets an encrypted borg backup of the whole mirror from
+  [Borg UI](https://github.com/karanhudia/borg-ui)'s button, and turns green
+  when it is done.
 
 ## Install
 
