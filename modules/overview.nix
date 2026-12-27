@@ -816,6 +816,12 @@ in
         StandardOutput = "socket";
         StandardError = "journal";
         RuntimeMaxSec = "30s";
+        # a check every few seconds from each open start page; systemd's
+        # started and deactivated lines for every one were half the journal.
+        # what the script writes to stderr is a warning, so it is still kept,
+        # and so is a check that fails
+        LogLevelMax = "notice";
+        SyslogLevel = "warning";
       };
     };
 
