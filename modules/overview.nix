@@ -517,7 +517,7 @@ let
     s:
     let
       link = s.href or "https://${fqdn s.key}";
-      title = ''${s.name}<span class="dot" title="checking"></span>'';
+      title = ''${s.name}<span class="dot checking" title="checking"></span>'';
     in
     ''
       <div class="card" data-key="${s.key}">
@@ -669,6 +669,21 @@ let
       .dot.down { background: var(--down); }
       .dot.pending { background: var(--warn); }
       .dot.maintenance { background: var(--fill); }
+      /* until the first answer: a turning ring in front of a panel's
+         "asking…", and in place of a card's dot */
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .state.loading::before {
+        content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px;
+        border: 2px solid var(--line); border-top-color: var(--muted); border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+      .dot.checking {
+        background: none; border: 2px solid var(--line); border-top-color: var(--muted);
+        animation: spin .8s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .state.loading::before, .dot.checking { animation-duration: 3s; }
+      }
       .kuma summary { list-style: none; cursor: pointer; }
       .kuma summary::-webkit-details-marker { display: none; }
       .kuma summary h2 { margin: 0; display: flex; align-items: baseline; gap: 8px; }
@@ -717,7 +732,7 @@ let
       <header><h1>${settings.hostName}</h1><span>${host}</span></header>
       <div class="layout">
         <aside class="monitor" aria-label="System monitor">
-          <h2>Resources <span class="state">measuring…</span></h2>
+          <h2>Resources <span class="state loading">measuring…</span></h2>
           <div class="panel">
             ${lib.concatMapStrings
               (key: ''
@@ -740,7 +755,7 @@ let
               <dt>Up</dt><dd class="uptime">–</dd>
             </dl>
           </div>
-          <h2>Who uses what</h2>
+          <h2>Who uses what <span class="state loading">measuring…</span></h2>
           <div class="panel">
             <table>
               <thead><tr>
@@ -755,14 +770,14 @@ let
         </aside>
         <div class="services">
           <section class="failures" aria-label="Failures">
-            <h2>Failures <span class="state">asking…</span></h2>
+            <h2>Failures <span class="state loading">asking…</span></h2>
             <div class="flist"></div>
             <button type="button" class="more" hidden></button>
           </section>
           ${lib.concatMapStrings group groups}
         </div>
         <details class="kuma" data-kuma="https://${fqdn "uptimeKuma"}">
-          <summary><h2>Uptime <span class="state">asking…</span></h2></summary>
+          <summary><h2>Uptime <span class="state loading">asking…</span></h2></summary>
           <div class="panel">
             <div class="ugroups"></div>
             <a class="more" href="https://${fqdn "uptimeKuma"}/status/${kumaStatusPage}">Open the status page</a>

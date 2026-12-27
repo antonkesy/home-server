@@ -70,7 +70,11 @@
     panel.querySelector(".net").textContent = s.net.iface
       ? s.net.iface + "  ↓ " + rate(s.net.rx) + "  ↑ " + rate(s.net.tx) : "no route";
     panel.querySelector(".uptime").textContent = since(s.uptime);
-    panel.querySelector(".state").textContent = "";
+    // both headings, the resources' and who uses what
+    panel.querySelectorAll(".state").forEach(function (s) {
+      s.textContent = "";
+      s.className = "state";
+    });
     last = s;
     rows();
   }
@@ -128,7 +132,12 @@
         return r.json();
       })
       .then(render)
-      .catch(function () { panel.querySelector(".state").textContent = "no answer"; })
+      .catch(function () {
+        panel.querySelectorAll(".state").forEach(function (s) {
+          s.textContent = "no answer";
+          s.className = "state down";
+        });
+      })
       .then(function () {
         asking = false;
         timer = setTimeout(poll, 5000);
