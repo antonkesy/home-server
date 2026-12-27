@@ -19,8 +19,9 @@ things do rather than by room, built only from cards Home Assistant ships:
   graphs of those, with the dew point worked out from temperature and
   humidity (`modules/home-assistant-sensors.nix`); the doors and windows and
   the water leak sensor under the bathroom sink; the power of everything on a
-  plug and its energy per day; Stephan the vacuum with its map; and the
-  router and Pi-hole. A plug that feeds another (the work desk's, the bathroom's) is
+  plug and of all of them together, their energy and its cost today, this
+  month and this year, and the energy per day; Stephan the vacuum with its
+  map; and the router and Pi-hole. A plug that feeds another (the work desk's, the bathroom's) is
   shown as what is left of it, so nothing is counted twice. Badges along the
   top only appear when something needs a look - the front door, balcony door
   or kitchen window open, water under the sink, the air poor enough to open

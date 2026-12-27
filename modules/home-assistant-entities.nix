@@ -103,6 +103,9 @@ rec {
   # every plug in the wall added up, so what all of them draw
   plugsPower = "sensor.plugs_power";
   plugsEnergy = "sensor.plugs_energy";
+  # what that energy cost, made by the energy panel itself from its price
+  # (home-assistant-energy.nix), so it has no unique id and no settings
+  plugsCost = "sensor.plugs_energy_cost";
 
   # pi-hole (modules/pihole.nix), added once in the ui; the id follows its
   # entry's title, Pi-hole. on while it blocks

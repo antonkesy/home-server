@@ -190,6 +190,41 @@ let
     "extremely_poor"
   ];
 
+  # the energy and cost cards' periods, from the start of the day, month or
+  # year to now
+  periods = [
+    {
+      period = "day";
+      name = "Today";
+    }
+    {
+      period = "month";
+      name = "This month";
+    }
+    {
+      period = "year";
+      name = "This year";
+    }
+  ];
+  statistic =
+    entity: p: extra:
+    {
+      type = "statistic";
+      inherit entity;
+      inherit (p) name;
+      stat_type = "change";
+      period.calendar.period = p.period;
+    }
+    // extra;
+  usedIn = p: statistic e.plugsEnergy p { icon = "mdi:lightning-bolt"; };
+  # the cost's unit is EUR; the euro sign reads better
+  costIn =
+    p:
+    statistic e.plugsCost p {
+      icon = "mdi:currency-eur";
+      unit = "€";
+    };
+
   # markdown here turns every line break into one, so a paragraph is one line
   greeting = ''
     {%- set h = now().hour -%}
@@ -488,6 +523,12 @@ let
         type = "grid";
         cards = [
           (heading "Power" "mdi:flash" [ ])
+          # every plug together, so what all of them draw
+          (tile e.plugsPower "All plugs" {
+            icon = "mdi:power-socket-de";
+            features = trend;
+          })
+          (subheading "By device")
         ]
         ++ map (
           c:
@@ -583,6 +624,14 @@ let
         type = "grid";
         cards = [
           (heading "Energy" "mdi:lightning-bolt" [ ])
+        ]
+        # all the plugs' energy and what it cost, today, this month and this
+        # year; the energy panel has the same by day, week, month and year
+        ++ lib.concatMap (p: [
+          (usedIn p)
+          (costIn p)
+        ]) periods
+        ++ [
           {
             type = "statistics-graph";
             title = "Per day";
