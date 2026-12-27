@@ -35,7 +35,7 @@ in
   ];
 
   virtualisation.oci-containers.containers.musicgrabber = {
-    image = mcfg.image;
+    inherit (mcfg) image;
 
     environment = {
       TZ = config.time.timeZone;

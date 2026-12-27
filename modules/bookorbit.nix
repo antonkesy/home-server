@@ -25,7 +25,7 @@ let
   # the first account. upstream wants three characters of username, which
   # `ak` is not, so the email is the login, as with immich. the Kobo and
   # email links are built from APP_URL
-  adminEmail = settings.adminEmail;
+  inherit (settings) adminEmail;
   appUrl = "https://${settings.subdomains.bookOrbit}.${settings.domain}";
   api = "http://localhost:${toString port}/api/v1";
 
@@ -92,7 +92,7 @@ in
   ];
 
   virtualisation.oci-containers.containers.bookorbit = {
-    image = bcfg.image;
+    inherit (bcfg) image;
 
     environment = {
       TZ = config.time.timeZone;

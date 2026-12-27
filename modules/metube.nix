@@ -45,7 +45,7 @@ in
   ];
 
   virtualisation.oci-containers.containers.metube = {
-    image = mcfg.image;
+    inherit (mcfg) image;
 
     environment = {
       TZ = config.time.timeZone;

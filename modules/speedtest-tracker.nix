@@ -23,7 +23,7 @@ in
   ];
 
   virtualisation.oci-containers.containers.speedtest-tracker = {
-    image = scfg.image;
+    inherit (scfg) image;
 
     environment = {
       PUID = uid;

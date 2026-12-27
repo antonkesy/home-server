@@ -13,7 +13,7 @@ let
   mediaLocation = config.services.immich.mediaLocation;
 
   # the first account; also the owner of the external library
-  adminEmail = settings.adminEmail;
+  inherit (settings) adminEmail;
   adminPass = "/var/lib/immich/admin-pass";
 
   api = "http://localhost:${toString port}/api";
