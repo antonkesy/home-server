@@ -723,6 +723,8 @@ let
               "update.grillplats_plug_firmware_6"
               "update.grillplats_plug_firmware_7"
               "update.grillplats_plug_firmware_8"
+              "update.grillplats_plug_firmware_9"
+              "update.grillplats_plug_firmware_10"
               "update.h60a1_firmware"
               "update.kajplats_e27_cws_globe_1055lm_firmware"
             ];

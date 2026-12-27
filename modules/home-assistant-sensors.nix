@@ -48,6 +48,8 @@ let
     e.kettlePower
     e.riceCookerPower
     e.popcornPower
+    e.crockPotPower
+    e.waterFilterPower
     e.vacuumDockPower
   ];
 in

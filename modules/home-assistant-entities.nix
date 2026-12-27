@@ -67,6 +67,10 @@ rec {
   riceCookerEnergy = "sensor.grillplats_plug_energy_5";
   popcornPower = "sensor.grillplats_plug_power_7";
   popcornEnergy = "sensor.grillplats_plug_energy_7";
+  crockPotPower = "sensor.grillplats_plug_power_10";
+  crockPotEnergy = "sensor.grillplats_plug_energy_10";
+  waterFilterPower = "sensor.grillplats_plug_power_9";
+  waterFilterEnergy = "sensor.grillplats_plug_energy_9";
   kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
   kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
 
@@ -163,6 +167,18 @@ rec {
       energy = popcornEnergy;
       name = "Popcorn Maker";
       icon = "mdi:popcorn";
+    }
+    {
+      power = crockPotPower;
+      energy = crockPotEnergy;
+      name = "Crock Pot";
+      icon = "mdi:pot-steam";
+    }
+    {
+      power = waterFilterPower;
+      energy = waterFilterEnergy;
+      name = "Water Filter";
+      icon = "mdi:water-pump";
     }
     {
       power = vacuumDockPower;
