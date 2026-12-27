@@ -197,6 +197,15 @@ let
           where = backupShare;
         }
         {
+          key = "offsite";
+          name = "Offsite";
+          about = "The array onto the external disks, in turn";
+          color = "#7a5bb5";
+          # its own page here: how each disk stands, and a backup's button
+          href = "/offsite.html";
+          where = "just backup-offsite";
+        }
+        {
           key = "uptimeKuma";
           name = "Uptime Kuma";
           about = "Every dot here over time, and alerts";
@@ -261,6 +270,8 @@ let
     storage = glyph "storage" ''<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'';
     # an archive box
     backup = glyph "backup" ''<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'';
+    # a disk, and what goes onto it
+    offsite = glyph "offsite" ''<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M12 3v7M8.5 6.5 12 10l3.5-3.5M7 16.5h.01"/>'';
   };
 
   # Backups/lab: the backup dir as nextcloud names it, an external storage per
@@ -364,6 +375,10 @@ let
       fi
       echo "last one $last"
     '';
+    # a disk due or failed is red; one backing up is not (modules/offsite.nix)
+    offsite = ''
+      ${lib.getExe config.lab.offsite.tool} check
+    '';
     # renewal starts 30 days out, so two weeks left means it is failing
     certificate = ''
       cert=${certDir}/fullchain.pem
@@ -425,9 +440,16 @@ let
       config.services.tailscale.package
     ];
     text = ''
-      read -r _ path _ || exit 0
-      # the headers too, or closing on them unread resets the connection
-      while IFS= read -r line && [ -n "''${line%$'\r'}" ]; do :; done
+      read -r method path _ || exit 0
+      # the headers too, or closing on them unread resets the connection.
+      # X-Lab marks a request from the start page's own script: another
+      # site's page cannot send it without a preflight, which nginx refuses
+      lab=""
+      while IFS= read -r line && [ -n "''${line%$'\r'}" ]; do
+        case ''${line,,} in
+          x-lab:*) lab=1 ;;
+        esac
+      done
 
       # the client may be gone by the time the answer is ready: the browser
       # cancels a fetch on a reload, nginx on its timeout. nothing to answer
@@ -453,6 +475,23 @@ let
       if [ "$key" = failures ]; then
         out=$(${lib.getExe failures})
         reply "200 OK" application/json "$out"
+        exit 0
+      fi
+      if [ "$key" = offsite-status ]; then
+        out=$(${lib.getExe config.lab.offsite.tool} status)
+        reply "200 OK" application/json "$out"
+        exit 0
+      fi
+      # a backup onto a disk that is set up already; a new one is wiped
+      # first, which only `just backup-offsite` does, after asking
+      if [ "''${key%%/*}" = offsite-run ]; then
+        if [ "$method" != POST ] || [ -z "$lab" ]; then
+          reply "403 Forbidden" "text/plain; charset=utf-8" "only the start page's button"
+        elif out=$(${lib.getExe config.lab.offsite.tool} start "''${key#offsite-run/}" 2>&1); then
+          reply "200 OK" "text/plain; charset=utf-8" "$out"
+        else
+          reply "409 Conflict" "text/plain; charset=utf-8" "$out"
+        fi
         exit 0
       fi
       if ! declare -F "check_$key" >/dev/null; then
@@ -552,6 +591,28 @@ let
     </section>
   '';
 
+  # the colours, light and dark, and the page's base; both pages share them
+  palette = ''
+    :root {
+      --bg: #f4f5f7; --card: #fff; --fg: #1d2129; --muted: #626a77;
+      --line: #e2e5ea; --up: #2f9e5b; --down: #c9433b;
+      --fill: #2a78d6; --track: #cde2fb; --warn: #fab219; --crit: #d03b3b;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15171b; --card: #1e2126; --fg: #e8eaee; --muted: #9aa1ad;
+        --line: #2c3037; --up: #4cc27c; --down: #e5615a;
+        --fill: #3987e5; --track: #0d366b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+  '';
+
   page = pkgs.writeTextDir "index.html" ''
     <!doctype html>
     <html lang="en">
@@ -560,24 +621,7 @@ let
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${settings.hostName}</title>
     <style>
-      :root {
-        --bg: #f4f5f7; --card: #fff; --fg: #1d2129; --muted: #626a77;
-        --line: #e2e5ea; --up: #2f9e5b; --down: #c9433b;
-        --fill: #2a78d6; --track: #cde2fb; --warn: #fab219; --crit: #d03b3b;
-        color-scheme: light dark;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #15171b; --card: #1e2126; --fg: #e8eaee; --muted: #9aa1ad;
-          --line: #2c3037; --up: #4cc27c; --down: #e5615a;
-          --fill: #3987e5; --track: #0d366b;
-        }
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0; background: var(--bg); color: var(--fg);
-        font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
-      }
+      ${palette}
       main { max-width: 1320px; margin: 0 auto; padding: 40px 16px 56px; }
       /* the uptime panel is a column of its own where there is room for it;
          narrower, a line above the cards that opens, and on a phone the
@@ -827,10 +871,88 @@ let
     </html>
   '';
 
+  # the Offsite card's page: how the offsite disks stand, and a backup's
+  # button (modules/offsite.nix)
+  offsitePage = pkgs.writeTextDir "offsite.html" ''
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offsite · ${settings.hostName}</title>
+    <style>
+      ${palette}
+      main { max-width: 760px; margin: 0 auto; padding: 40px 16px 56px; }
+      header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 28px; }
+      h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
+      h1 a { color: var(--muted); text-decoration: none; }
+      h1 a:hover { color: var(--fg); }
+      h2 {
+        display: flex; align-items: baseline; gap: 8px;
+        margin: 28px 0 12px; font-size: 13px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      }
+      .panel {
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+        display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+      }
+      .state { text-transform: none; letter-spacing: 0; font-weight: 400; }
+      .state.up, .good { color: var(--up); }
+      .state.down, .bad { color: var(--down); }
+      .muted, .hint { color: var(--muted); }
+      .line { margin: 0; }
+      .hint { font-size: 13px; margin-top: 16px; }
+      code { font-family: ui-monospace, monospace; font-size: 13px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .state.loading::before {
+        content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: -1px;
+        border: 2px solid var(--line); border-top-color: var(--muted); border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+      @media (prefers-reduced-motion: reduce) { .state.loading::before { animation-duration: 3s; } }
+      button.run {
+        font: inherit; font-weight: 600; color: #fff; background: var(--fill);
+        border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+      }
+      button.run:disabled { opacity: .6; cursor: default; }
+      .track { display: block; align-self: stretch; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
+      .fill { display: block; height: 100%; border-radius: 4px; background: var(--fill); transition: width .4s; }
+      pre.log {
+        align-self: stretch; margin: 0; padding: 10px; overflow-x: auto; font-size: 12px;
+        background: var(--bg); border-radius: 8px; color: var(--muted);
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th { text-align: left; font-weight: 600; color: var(--muted); padding: 0 8px 6px 0; font-size: 13px; }
+      td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+      td.disk { font-family: ui-monospace, monospace; white-space: nowrap; }
+    </style>
+    </head>
+    <body>
+    <main>
+      <header><h1><a href="/">${settings.hostName}</a> / Offsite</h1></header>
+      <h2>Now <span class="state loading">asking…</span></h2>
+      <div class="panel now"></div>
+      <h2>Disks</h2>
+      <div class="panel">
+        <table class="disks">
+          <thead><tr><th scope="col">Disk</th><th scope="col">Last backup</th><th scope="col">Next</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">One disk a month, in turn; each keeps its newest backup and one a month for six months.
+        The same from a terminal on lab: <code>just backup-offsite</code>.</p>
+    </main>
+    <script>
+      ${builtins.readFile ./overview-offsite.js}
+    </script>
+    </body>
+    </html>
+  '';
+
   # the page and its icons, as nginx serves them
   site = pkgs.runCommand "overview" { } ''
     mkdir -p $out/icons
-    cp ${page}/index.html $out/
+    cp ${page}/index.html ${offsitePage}/offsite.html $out/
     ${lib.concatStrings (lib.mapAttrsToList (key: icon: "cp ${icon} $out/icons/${key}.svg\n") icons)}
   '';
 in
@@ -922,10 +1044,30 @@ in
               proxy_read_timeout 10s;
             '';
           };
+          "= /offsite/status" = {
+            proxyPass = "http://unix:${statusSocket}:/offsite-status";
+            extraConfig = ''
+              proxy_connect_timeout 3s;
+              proxy_read_timeout 10s;
+            '';
+          };
           # the uptime panel: the status page's monitors, and their beats
           "= /uptime/page".proxyPass = "${kumaApi}/${kumaStatusPage}";
           "= /uptime/beats".proxyPass = "${kumaApi}/heartbeat/${kumaStatusPage}";
-        };
+        }
+        // lib.listToAttrs (
+          map (
+            d:
+            lib.nameValuePair "= /offsite/run/${d}" {
+              proxyPass = "http://unix:${statusSocket}:/offsite-run/${d}";
+              extraConfig = ''
+                limit_except POST { deny all; }
+                proxy_connect_timeout 3s;
+                proxy_read_timeout 10s;
+              '';
+            }
+          ) settings.offsite.disks
+        );
     };
   };
 }

@@ -56,25 +56,32 @@ deduplicated, so a run after the first only adds what changed, and a file
 deleted on the array is still in the older archives: `offsite.keep`, the
 newest and one a month for six months.
 
-A backup: put the disk into the reader on lab, then
+A backup: put the disk into the reader on lab, then press _Back up
+offsite-a now_ on the start page's Offsite card's page
+([lab.antonkesy.de/offsite.html](https://lab.antonkesy.de/offsite.html)),
+or on lab
 
 ```bash
-just offsite offsite-a
+just backup-offsite
 ```
 
-It mounts the disk, backs up `/mnt/storage`, prunes and unmounts it again,
-showing how much is on the disk once a minute and borg's stats at the end;
-when it says _safe to unplug_, unplug it. Ctrl-C leaves the backup running
-(`journalctl -fu borgbackup-job-offsite-a`).
+Either starts it in the background, so the page or the SSH session can go.
+It mounts the disk, backs up `/mnt/storage`, prunes and unmounts it again.
+The page shows how far it is (what is on the disk, borg's last lines), and
+_safe to unplug_ once it is done; also `journalctl -fu
+borgbackup-job-offsite-a`. The state behind the page and the card is
+`lab-offsite status` (`scripts/lab-offsite.sh`).
 
-A new disk, or one with something else on it: the same command. With no
+A new disk, or one with something else on it, only from the terminal:
+`just backup-offsite offsite-a`, with a name from `offsite.disks`. With no
 `offsite-a` plugged in, it looks for the one disk that is not the system
 disk, not one of the array's (on USB too) and has nothing mounted, shows its
 model, serial, size and what is on it, and **erases** it only once
-`offsite-a` is typed; then it formats it ext4 labelled `offsite-a` and backs
-up, the first time all of the array, about 1.5 TB, some hours. With two such
-disks plugged in it lists them and wants the device too:
-`just offsite offsite-a /dev/sdX`. A disk more is a name more in
+`offsite-a` is typed; then it formats it ext4 labelled `offsite-a` and starts
+the backup, the first time all of the array, about 1.5 TB, some hours. With
+two such disks plugged in it lists them and wants the device too:
+`just backup-offsite offsite-a /dev/sdX`. The page shows a disk like that and
+the command, but has no button for it. A disk more is a name more in
 `offsite.disks`, then `just switch`.
 
 The reminder is Uptime Kuma: a push monitor per disk, _Offsite: <disk>_ in

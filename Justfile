@@ -89,37 +89,42 @@ backup dest="":
 restore archive="":
     sudo lab-restore "{{ archive }}"
 
-# Back up the array onto offsite disk <name> (one of offsite.disks in settings.nix) in the reader; a disk not set up yet is shown and, once its name is typed, wiped first. The device only if more than one spare disk is plugged in
-offsite name device="":
+# Back up the array onto the offsite disk in the reader, in the background (ssh can go); progress on the start page's Offsite page. A disk not set up yet needs its name (one of offsite.disks in settings.nix): it is shown and, once the name is typed, wiped first. The device only if more than one spare disk is plugged in
+backup-offsite name="" device="":
     #!/usr/bin/env bash
     set -euo pipefail
     name={{ quote(name) }} device={{ quote(device) }}
-    nix eval --json --file "{{ settings }}" offsite.disks | jq -e --arg n "$name" 'index($n) != null' >/dev/null \
-      || { echo "$name is not in offsite.disks in settings.nix" >&2; exit 1; }
-    if [ -z "$device" ] && [ -e "/dev/disk/by-label/$name" ]; then
-      echo "$name is plugged in"
-    else
-      # whole disks with nothing on them mounted, no array member and no
-      # swap: never the system disk, the array's two (on usb too) or zram
-      spare=()
-      while read -r d type; do
-        [ "$type" = disk ] || continue
-        lsblk -nro FSTYPE,MOUNTPOINTS "$d" | grep -qE '^(linux_raid_member|swap)|[[:space:]]/' && continue
-        spare+=("$d")
-      done < <(lsblk -dnpo NAME,TYPE)
+    read -ra disks < <(nix eval --json --file "{{ settings }}" offsite.disks | jq -r 'join(" ")')
+    if [ -z "$name" ]; then
+      plugged=()
+      for d in "${disks[@]}"; do [ -e "/dev/disk/by-label/$d" ] && plugged+=("$d"); done
+      case ${#plugged[@]} in
+        1) name=${plugged[0]} ;;
+        0) if [ -n "$(lab-offsite spare)" ]; then
+             echo "a disk not set up yet is in the reader: just backup-offsite <name>, one of ${disks[*]}; it is wiped first" >&2
+           else
+             echo "no offsite disk plugged in: is it in the reader, is the reader on? (lsblk)" >&2
+           fi
+           exit 1 ;;
+        *) echo "${plugged[*]} are plugged in: just backup-offsite <name>" >&2; exit 1 ;;
+      esac
+    fi
+    printf '%s\n' "${disks[@]}" | grep -qx -- "$name" || { echo "$name is not in offsite.disks in settings.nix" >&2; exit 1; }
+    if [ -n "$device" ] || [ ! -e "/dev/disk/by-label/$name" ]; then
+      mapfile -t spare < <(lab-offsite spare)
       if [ -z "$device" ]; then
         case ${#spare[@]} in
           0) echo "neither $name nor a spare disk is plugged in: is it in the reader, is the reader on? (lsblk)" >&2; exit 1 ;;
           1) device=${spare[0]} ;;
           *) lsblk -o NAME,TRAN,SIZE,MODEL,SERIAL,FSTYPE,LABEL "${spare[@]}"
-             echo "more than one spare disk: just offsite $name /dev/sdX" >&2; exit 1 ;;
+             echo "more than one spare disk: just backup-offsite $name /dev/sdX" >&2; exit 1 ;;
         esac
       elif ! printf '%s\n' "${spare[@]}" | grep -qx -- "$device"; then
         echo "$device is not a spare disk: it is in use, or not a whole disk" >&2; exit 1
       fi
       lsblk -o NAME,TRAN,SIZE,MODEL,SERIAL,FSTYPE,LABEL "$device"
       echo
-      echo "$device is not $name yet: everything on it is erased, and it becomes $name"
+      echo "everything on $device is erased, and it becomes $name"
       read -rp "type $name to go on: " answer
       [ "$answer" = "$name" ] || { echo "nothing done" >&2; exit 1; }
       # its partitions first, then the disk: no old signature is left over
@@ -129,25 +134,9 @@ offsite name device="":
       sudo systemctl start "$(systemd-escape -p --suffix=mount "/mnt/offsite/$name")"
       sudo mkdir "/mnt/offsite/$name/borg"
     fi
-    echo "backing up onto $name; the first time all of the array, some hours"
-    # the job's own log here while it runs, borg's stats at the end; ctrl-c
-    # leaves the job running (journalctl -fu borgbackup-job-$name)
-    sudo journalctl -fqn0 -o cat -u "borgbackup-job-$name.service" & follow=$!
-    trap 'sudo kill $follow 2>/dev/null || true' EXIT
-    sudo systemctl start --wait "borgbackup-job-$name.service" & job=$!
-    # how much is on the disk, once a minute
-    n=0
-    while jobs -rp | grep -qx "$job"; do
-      sleep 5
-      if (( ++n % 12 == 0 )) && mountpoint -q "/mnt/offsite/$name"; then
-        echo "$(date +%H:%M)  $(df -h --output=used "/mnt/offsite/$name" | tail -n 1 | tr -d ' ') on $name"
-      fi
-    done
-    wait "$job" || { echo "backup failed, nothing to rely on: journalctl -u borgbackup-job-$name" >&2; exit 1; }
-    # the job stops the mount on its way out, without waiting for it
-    for _ in $(seq 60); do mountpoint -q "/mnt/offsite/$name" || break; sleep 1; done
-    mountpoint -q "/mnt/offsite/$name" && { echo "backed up, but $name is still mounted: do not unplug yet" >&2; exit 1; }
-    echo "$name backed up and unmounted, safe to unplug"
+    sudo lab-offsite start "$name"
+    echo "the first time all of the array, some hours; ssh can go"
+    echo "progress: https://lab.$(nix eval --raw --file "{{ settings }}" domain)/offsite.html, or journalctl -fu borgbackup-job-$name"
 
 # Fresh machine: hardware config, install, restore
 migrate: hardware install restore

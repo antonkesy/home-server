@@ -8,9 +8,11 @@
 
 # the array onto external disks that leave the flat (settings.offsite), with
 # nixos's own borgbackup jobs: one per disk, encrypted, a repo on the disk.
-# `just offsite <disk>` sets a new disk up and starts its job, which mounts
-# it, backs up, prunes, and unmounts it again. the reminder and the "done"
-# are uptime kuma push monitors, one per disk (modules/uptime-kuma.nix)
+# `just backup-offsite` (sets a new disk up first) or the start page's
+# Offsite page starts its job in the background, which mounts the disk,
+# backs up, prunes, and unmounts it again. `lab-offsite` says how it stands
+# (scripts/lab-offsite.sh). the reminder and the "done" are also uptime kuma
+# push monitors, one per disk (modules/uptime-kuma.nix)
 
 let
   cfg = settings.offsite;
@@ -18,20 +20,53 @@ let
 
   mountPoint = d: "/mnt/offsite/${d}";
   passphrase = "/var/lib/offsite/passphrase";
+  # a file per disk, touched by its last successful backup
+  stamps = "/var/lib/offsite/last";
+
+  tool = pkgs.writeShellApplication {
+    name = "lab-offsite";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnugrep
+      pkgs.util-linux
+      pkgs.jq
+      config.systemd.package
+    ];
+    runtimeEnv = {
+      LAB_OFFSITE_DISKS = lib.concatStringsSep " " cfg.disks;
+      LAB_OFFSITE_EVERY_DAYS = cfg.everyDays;
+      LAB_OFFSITE_STAMPS = stamps;
+      LAB_STORAGE = root;
+    };
+    text = builtins.readFile ../scripts/lab-offsite.sh;
+  };
   push =
     d: query:
     "${lib.getExe pkgs.curl} -fsS -m 10 -o /dev/null 'http://127.0.0.1:${toString settings.ports.uptimeKuma}/api/push/${config.lab.offsite.pushToken d}?${query}' || true";
 in
 {
-  options.lab.offsite.pushToken = lib.mkOption {
-    type = lib.types.functionTo lib.types.str;
-    readOnly = true;
-    internal = true;
-    description = "The uptime kuma push token of an offsite disk's monitor.";
+  options.lab.offsite = {
+    pushToken = lib.mkOption {
+      type = lib.types.functionTo lib.types.str;
+      readOnly = true;
+      internal = true;
+      description = "The uptime kuma push token of an offsite disk's monitor.";
+    };
+    tool = lib.mkOption {
+      type = lib.types.package;
+      readOnly = true;
+      internal = true;
+      description = "lab-offsite, for the start page's Offsite card and page.";
+    };
   };
 
   config = {
     lab.offsite.pushToken = d: "lab-${d}";
+    lab.offsite.tool = tool;
+
+    # `just backup-offsite` runs it
+    environment.systemPackages = [ tool ];
+    systemd.tmpfiles.rules = [ "d ${stamps} 0755 root root -" ];
 
     assertions = [
       {
@@ -66,7 +101,7 @@ in
           paths = [ root ];
           exclude = [ "${root}/lost+found" ];
           repo = "${mountPoint d}/borg";
-          # the repo dir is made by `just offsite`, not at activation
+          # the repo dir is made by `just backup-offsite`, not at activation
           removableDevice = true;
           doInit = true;
           encryption = {
@@ -76,15 +111,15 @@ in
           # media is mostly compressed already; auto skips what does not shrink
           compression = "auto,zstd";
           # what was added and how much the repo holds, in the job's log
-          # and so in `just offsite`
           extraCreateArgs = [ "--stats" ];
-          # started by `just offsite`, not by a timer
+          # started by hand, not by a timer
           startAt = [ ];
           prune.keep = cfg.keep;
           # flushed before kuma hears of it, so green means safe to unplug
           postHook = ''
             if [ "$exitStatus" = 0 ]; then
               sync -f ${mountPoint d}
+              touch ${stamps}/${d}
               ${push d "status=up&msg=backed%20up%2C%20safe%20to%20unplug"}
             else
               ${push d "status=down&msg=backup%20failed%2C%20see%20journalctl%20-u%20borgbackup-job-${d}"}
@@ -102,6 +137,8 @@ in
         d:
         lib.nameValuePair "borgbackup-job-${d}" {
           serviceConfig.ExecStopPost = "${config.systemd.package}/bin/systemctl --no-block stop ${mountPoint d}";
+          # the module allows writing to the repo and borg's own dirs only
+          serviceConfig.ReadWritePaths = [ stamps ];
         }
       ) cfg.disks
     );

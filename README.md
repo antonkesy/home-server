@@ -49,9 +49,10 @@ is open to the internet. Ports, logins and apps per service are in
   by any of them is visible everywhere.
 - **Backed up weekly, and offsite monthly.** Every Sunday the settings,
   passwords and databases go into an archive on the mirror. Once a month an
-  external disk is due, shown red in the start page's uptime list; in the
-  reader on lab, `just offsite <disk>` gives it an encrypted borg backup of
-  the whole mirror, and it turns green when it can be unplugged.
+  external disk is due, shown red on the start page's Offsite card; in the
+  reader on lab, the card's page or `just backup-offsite` gives it an
+  encrypted borg backup of the whole mirror in the background, and says when
+  it can be unplugged.
 
 ## Install
 
