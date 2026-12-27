@@ -63,8 +63,9 @@ plug in. A finished backup turns it green.
 
 A backup: plug the disk into the reader on lab, open Borg UI, run the disk's
 backup plan. The disk is mounted when Borg UI opens it, and unmounted a
-minute after the backup; unplug it once the monitor is green and a minute
-has passed (`findmnt /mnt/offsite/<disk>` says nothing then).
+minute or two after the backup: unplug it once the monitor is green and
+`findmnt -t ext4` lists no `/mnt/offsite` (not `findmnt /mnt/offsite/<disk>`,
+which opens the disk again).
 
 ### A new disk
 
