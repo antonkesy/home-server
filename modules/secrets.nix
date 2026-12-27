@@ -57,6 +57,9 @@ in
       ensure /var/lib/immich/admin-pass "$(pw)"
       ensure /var/lib/soju/admin-pass "$(pw)"
       ensure /var/lib/forgejo/admin-pass "$(pw)"
+      # the offsite disks' passphrase (modules/offsite.nix); without it, and
+      # without lab, they cannot be opened: `just passwords` prints it
+      ensure /var/lib/lab-offsite/key "$(pw)"
       # under private/: uptime kuma runs as a DynamicUser (modules/uptime-kuma.nix)
       ensure /var/lib/private/uptime-kuma/admin-pass "$(pw)"
       # laravel's key is 32 random bytes, base64 with a prefix; the password

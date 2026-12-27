@@ -373,6 +373,20 @@ in
     onCalendar = "Sun 05:30";
   };
 
+  # modules/offsite.nix: the array, mirrored onto external disks that leave
+  # the flat. each is LUKS-encrypted and labelled with its name
+  # (`just offsite-init`); plugged into lab, a listed one is backed up on its
+  # own. the one due next is the one backed up longest ago, in this order
+  # while none has been
+  offsite = {
+    disks = [
+      "offsite-a"
+      "offsite-b"
+    ];
+    # the start page says one is due this long after the last backup
+    everyDays = 30;
+  };
+
   # pi-hole domain lists, applied on every boot (modules/pihole.nix);
   # an entry removed here stays until deleted in the web UI
   pihole.domains = [

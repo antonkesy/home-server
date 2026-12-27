@@ -47,9 +47,11 @@ is open to the internet. Ports, logins and apps per service are in
 - **One folder tree for everything.** Jellyfin, Immich, Paperless and the
   rest read and write the same folders that Nextcloud shows, so a file added
   by any of them is visible everywhere.
-- **Backed up weekly.** Every Sunday the settings, passwords and databases
-  go into an archive on the mirror. The files themselves are only protected
-  by the mirror, so copy an archive to an external disk now and then.
+- **Backed up weekly, and offsite monthly.** Every Sunday the settings,
+  passwords and databases go into an archive on the mirror. Once a month the
+  start page asks for one of the encrypted external disks; plugged into lab,
+  it gets the whole mirror, archives included, and the page says when it is
+  safe to unplug.
 
 ## Install
 

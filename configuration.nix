@@ -27,6 +27,7 @@
     ./modules/metube.nix
     ./modules/musicgrabber.nix
     ./modules/nextcloud.nix
+    ./modules/offsite.nix
     ./modules/overview.nix
     ./modules/pihole.nix
     ./modules/proxy.nix

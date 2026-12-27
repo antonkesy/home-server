@@ -18,7 +18,8 @@ let
   # (modules/overview.nix): /up/<key> already knows how each service is
   # checked, the ones with no http of their own included. a status below
   # 500 is up, as the start page counts it, and no redirect is followed:
-  # one would lead back to the start page itself. not itself
+  # one would lead back to the start page itself. not itself, nor a card
+  # with monitored = false: the offsite card is a reminder, not an outage
   cards = map (c: {
     inherit (c) name;
     type = "http";
@@ -27,7 +28,7 @@ let
     accepted_statuscodes = [ "200-499" ];
     maxredirects = 0;
     timeout = 48;
-  }) (lib.filter (c: c.key != "uptimeKuma") config.lab.overview.cards);
+  }) (lib.filter (c: c.key != "uptimeKuma" && c.monitored or true) config.lab.overview.cards);
 
   # three pings each, as the ui's form does; the response time is their mean
   ping = name: hostname: {

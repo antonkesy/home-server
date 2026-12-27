@@ -76,6 +76,7 @@ for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/hass var/lib/jellyfin var/lib/audiobookshelf var/lib/pihole var/lib/musicgrabber var/lib/metube/state var/lib/tailscale var/lib/soju \
   var/lib/private/matter-server var/lib/thread \
   var/lib/forgejo var/lib/private/uptime-kuma/admin-pass var/lib/speedtest-tracker \
+  var/lib/lab-offsite \
   "${LAB_YOUTUBE_SUBSCRIPTIONS#/}"; do
   [ -e "$p" ] && include+=("$p")
 done
