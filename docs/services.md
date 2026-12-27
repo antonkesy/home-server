@@ -36,6 +36,11 @@ On the right, where the screen is wide enough, every Uptime Kuma monitor
 with its last checks and its uptime over 24 hours, from its status page
 ([below](#uptime-kuma)); narrower, one line above the cards - all up, or
 which are down - that opens into the same list and stays as it was left.
+Above the cards, the failures of the last 7 days, from the journal
+(`scripts/lab-failures.sh`): a unit whose last run failed, or that is failed
+now, is red, with how often and when; one that ran well since is behind
+_Show N recovered_ until it ages out. A switch clears the failed units, so
+`systemctl --failed` alone would miss most of them.
 The names resolve on the LAN
 only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep working
 alongside them (`settings.nix`), for a client that does not use Pi-hole.

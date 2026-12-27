@@ -398,6 +398,18 @@ let
     text = builtins.readFile ../scripts/lab-stats.sh;
   };
 
+  # /failures, the failures panel's list: what failed over the last week
+  failures = pkgs.writeShellApplication {
+    name = "lab-failures";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      config.systemd.package
+    ];
+    runtimeEnv.LAB_FAILURES_DAYS = 7;
+    text = builtins.readFile ../scripts/lab-failures.sh;
+  };
+
   # one connection per request (Accept=yes), the path is the check
   statusSocket = "/run/lab-status.sock";
   status = pkgs.writeShellApplication {
@@ -435,6 +447,11 @@ let
       key=''${path#/}
       if [ "$key" = stats ]; then
         out=$(${lib.getExe stats})
+        reply "200 OK" application/json "$out"
+        exit 0
+      fi
+      if [ "$key" = failures ]; then
+        out=$(${lib.getExe failures})
         reply "200 OK" application/json "$out"
         exit 0
       fi
@@ -680,6 +697,18 @@ let
       .beats .maintenance { background: var(--fill); }
       .upct { flex: none; width: 56px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
       a.more { text-decoration: underline dotted; }
+      .flist { display: flex; flex-direction: column; gap: 8px; }
+      .flist:empty { display: none; }
+      .failures .more { margin-top: 8px; }
+      .fail {
+        display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+        background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 13px;
+      }
+      .fail.failing { border-color: var(--down); }
+      .fail .dot { flex: none; }
+      .fail .funit { font-weight: 600; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .fail .fwhat { margin-left: auto; color: var(--muted); text-align: right; white-space: nowrap; }
+      .fail:not(.failing) .funit { font-weight: 400; color: var(--muted); }
       a.more:hover { color: var(--fg); }
     </style>
     </head>
@@ -725,6 +754,11 @@ let
           </div>
         </aside>
         <div class="services">
+          <section class="failures" aria-label="Failures">
+            <h2>Failures <span class="state">asking…</span></h2>
+            <div class="flist"></div>
+            <button type="button" class="more" hidden></button>
+          </section>
           ${lib.concatMapStrings group groups}
         </div>
         <details class="kuma" data-kuma="https://${fqdn "uptimeKuma"}">
@@ -742,6 +776,9 @@ let
     </script>
     <script>
       ${builtins.readFile ./overview-uptime.js}
+    </script>
+    <script>
+      ${builtins.readFile ./overview-failures.js}
     </script>
     <script>
       // /up/<key> is proxied to the service on this same vhost; a 502 is down
@@ -854,6 +891,13 @@ in
         // {
           "= /stats" = {
             proxyPass = "http://unix:${statusSocket}:/stats";
+            extraConfig = ''
+              proxy_connect_timeout 3s;
+              proxy_read_timeout 10s;
+            '';
+          };
+          "= /failures" = {
+            proxyPass = "http://unix:${statusSocket}:/failures";
             extraConfig = ''
               proxy_connect_timeout 3s;
               proxy_read_timeout 10s;
