@@ -48,40 +48,39 @@ after a sync.
 
 ## Offsite disks
 
-External disks that live somewhere else get the whole array, in turn
-(`modules/offsite.nix`, `offsite` in `settings.nix`). The start page's
-_Offsite_ card is the reminder: which disk is due (the one backed up longest
-ago, or one never backed up), every `offsite.everyDays` (30) days after the
-last backup. Plug that disk into lab and leave it: plugging it in starts
-`lab-offsite@<disk>`, the card shows how far it is, and says _safe to
-unplug_ once it is done and the disk is closed. A disk plugged in early or
-out of turn is backed up all the same. `just offsite-status` prints the
-card's line, `just offsite <disk>` runs it again without replugging. A
-failed run shows on the card and in the start page's failures, with
-`just logs lab-offsite@<disk>`.
+External disks that live somewhere else get the whole array, in turn, as
+[borg](https://borgbackup.readthedocs.io/) repos: NixOS's own
+`services.borgbackup.jobs`, one job per disk (`modules/offsite.nix`,
+`offsite` in `settings.nix`). Plugging a listed disk into lab starts its job
+(a udev rule on the disk's label): it mounts the disk, backs up
+`/mnt/storage`, prunes to `offsite.keep` (the newest and one a month for
+six months) and unmounts it again. Encrypted by borg (`repokey-blake2`),
+deduplicated, so a run after the first only adds what changed, and a file
+deleted on the array is still in the older archives.
 
-Each disk is LUKS2 over the whole disk, labelled with its name, opened by
-`/var/lib/lab-offsite/key`, with ext4 inside. The copy is `storage/` on it:
-`rsync -aHAX --delete` of `/mnt/storage`, so the group, the setgid bit and the
-default ACLs come along, and what was deleted on the array is gone from the
-disk after its next run. The disk last backed up a month earlier is what still
-has it. Nothing runs if the array is not mounted or a share is missing, so a
-broken array never empties a disk. The first run copies everything, about
-1.5 TB, for some hours; later ones only what changed.
+The reminder is Uptime Kuma: a push monitor per disk, _Offsite: <disk>_ in
+the start page's uptime list. A finished job pushes, so its disk is green,
+with _backed up, safe to unplug_; a disk not backed up for its turn
+(`everyDays` times the number of disks, 60 days with two) turns red - that is
+the one to plug in. A failed job pushes red at once, and shows in the start
+page's failures.
 
 A new disk: plug it in, find it with `lsblk`, then
-`just offsite-init /dev/sdX offsite-a` with a name from `offsite.disks`. That
-erases it (it asks for the name first) and refuses the system disk and the
-array's. Unplug and plug it in again to fill it. A disk more is a name more in
-`offsite.disks`, then `just switch`.
+`just offsite-init /dev/sdX offsite-a` with a name from `offsite.disks`.
+`mkfs.ext4` asks before it overwrites a filesystem and refuses a disk in use,
+so not the system disk or the array's. It makes the repo's directory and
+runs the first backup, about 1.5 TB, for some hours. After that, plugging it
+in is all; `just offsite offsite-a` runs it without replugging. A disk more is
+a name more in `offsite.disks`, then `just switch`.
 
-The key is in the weekly archive and in `just passwords` (`offsite`). Keep it
-somewhere else too, e.g. a password manager: with lab gone, it is the only way
-into the disks. On any Linux machine:
+The passphrase is in the weekly archive and in `just passwords` (`offsite`).
+Keep it somewhere else too, e.g. a password manager: with lab gone, it is the
+only way into the disks. On any machine with borg:
 
 ```bash
-sudo cryptsetup open /dev/sdX offsite   # the passphrase from `just passwords`
-sudo mount /dev/mapper/offsite /mnt
+sudo mount /dev/disk/by-label/offsite-a /mnt
+borg list /mnt/borg                      # asks for the passphrase
+borg extract /mnt/borg::<archive> mnt/storage/Photos
 ```
 
 ## Restore

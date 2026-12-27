@@ -197,17 +197,6 @@ let
           where = backupShare;
         }
         {
-          key = "offsite";
-          name = "Offsite";
-          about = "The array onto ${toString (lib.length settings.offsite.disks)} external disks, in turn, every ${toString settings.offsite.everyDays} days";
-          color = "#7a5c3e";
-          # plugging the disk in is what starts it (modules/offsite.nix)
-          href = null;
-          where = "plug the disk into lab";
-          # a reminder, not an outage
-          monitored = false;
-        }
-        {
           key = "uptimeKuma";
           name = "Uptime Kuma";
           about = "Every dot here over time, and alerts";
@@ -272,8 +261,6 @@ let
     storage = glyph "storage" ''<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'';
     # an archive box
     backup = glyph "backup" ''<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>'';
-    # a disk on its way out
-    offsite = glyph "offsite" ''<rect x="3" y="11" width="14" height="9" rx="2"/><path d="M7 16h.01M15 3h6v6M21 3l-8 8"/>'';
   };
 
   # Backups/lab: the backup dir as nextcloud names it, an external storage per
@@ -377,63 +364,6 @@ let
       fi
       echo "last one $last"
     '';
-    # lab-offsite@'s state while it runs and after (scripts/lab-offsite.sh),
-    # else which disk is due: the one backed up longest ago, everyDays after
-    # the latest backup, or at once if it has never been. a finished one is
-    # shown for half a day, a failed one until the next run
-    offsite = ''
-      run=/run/lab-offsite
-      st=
-      [ -e "$run/state" ] && read -r st disk at <"$run/state"
-      case $st in
-        running)
-          p=$(awk '{ print $2 }' "$run/progress" 2>/dev/null || true)
-          if [ -n "$p" ]; then p="$p copied"; else p="listing files"; fi
-          echo "$disk: $p, since $(date -d "@$at" +%H:%M); leave it plugged in"
-          return 0
-          ;;
-        failed)
-          echo "$disk failed at $(date -d "@$at" '+%-d %b %H:%M'); \`just logs lab-offsite@$disk\`"
-          return 1
-          ;;
-        ok)
-          if [ $(($(date +%s) - at)) -lt 43200 ]; then
-            echo "$disk done at $(date -d "@$at" +%H:%M), safe to unplug"
-            return 0
-          fi
-          ;;
-      esac
-      due=
-      oldest=
-      newest=0
-      latest=
-      for d in ${lib.concatStringsSep " " settings.offsite.disks}; do
-        t=0
-        [ -e "/var/lib/lab-offsite/$d" ] && t=$(stat -c %Y "/var/lib/lab-offsite/$d")
-        if [ -z "$due" ] || [ "$t" -lt "$oldest" ]; then
-          due=$d
-          oldest=$t
-        fi
-        if [ "$t" -gt "$newest" ]; then
-          newest=$t
-          latest=$d
-        fi
-      done
-      if [ "$newest" = 0 ]; then
-        echo "none yet; set up $due with \`just offsite-init\` and plug it in"
-        return 1
-      fi
-      if [ "$oldest" = 0 ]; then
-        echo "$due has no backup yet; plug it in"
-        return 1
-      fi
-      at=$((newest + ${toString settings.offsite.everyDays} * 86400))
-      if [ "$(date +%s)" -ge "$at" ]; then
-        echo "$due due since $(date -d "@$at" '+%-d %b'); plug it in"
-        return 1
-      fi
-      echo "$due next, on $(date -d "@$at" '+%-d %b'); $latest last, $(date -d "@$newest" '+%-d %b')"
-    '';
     # renewal starts 30 days out, so two weeks left means it is failing
     certificate = ''
       cert=${certDir}/fullchain.pem
@@ -486,7 +416,6 @@ let
     name = "lab-status";
     runtimeInputs = [
       pkgs.coreutils
-      pkgs.gawk
       pkgs.util-linux
       pkgs.jq
       pkgs.curl
@@ -852,36 +781,28 @@ let
       ${builtins.readFile ./overview-failures.js}
     </script>
     <script>
-      // /up/<key> is proxied to the service on this same vhost; a 502 is down.
-      // asked again every minute while the tab is shown, so a backup's
-      // progress and its end show without a reload
-      function checkCards() {
-        if (document.hidden) return;
-        document.querySelectorAll(".card").forEach(function (card) {
-          var dot = card.querySelector(".dot");
-          var detail = card.querySelector(".detail");
-          function mark(up, text) {
-            dot.className = "dot " + (up ? "up" : "down");
-            dot.title = up ? "up" : "down";
-            if (detail) {
-              detail.className = "detail" + (up ? "" : " down");
-              detail.textContent = text || (up ? "" : "no answer");
-            }
+      // /up/<key> is proxied to the service on this same vhost; a 502 is down
+      document.querySelectorAll(".card").forEach(function (card) {
+        var dot = card.querySelector(".dot");
+        var detail = card.querySelector(".detail");
+        function mark(up, text) {
+          dot.className = "dot " + (up ? "up" : "down");
+          dot.title = up ? "up" : "down";
+          if (detail) {
+            detail.className = "detail" + (up ? "" : " down");
+            detail.textContent = text || (up ? "" : "no answer");
           }
-          fetch("/up/" + card.dataset.key, { redirect: "manual", cache: "no-store" })
-            .then(function (r) {
-              var up = r.type === "opaqueredirect" || r.status < 500;
-              // a check answers in plain text; nginx's own 502 page is html
-              var own = (r.headers.get("content-type") || "").indexOf("text/plain") === 0;
-              if (detail && own) return r.text().then(function (t) { mark(up, t.trim()); });
-              mark(up);
-            })
-            .catch(function () { mark(false); });
-        });
-      }
-      setInterval(checkCards, 60000);
-      document.addEventListener("visibilitychange", checkCards);
-      checkCards();
+        }
+        fetch("/up/" + card.dataset.key, { redirect: "manual", cache: "no-store" })
+          .then(function (r) {
+            var up = r.type === "opaqueredirect" || r.status < 500;
+            // a check answers in plain text; nginx's own 502 page is html
+            var own = (r.headers.get("content-type") || "").indexOf("text/plain") === 0;
+            if (detail && own) return r.text().then(function (t) { mark(up, t.trim()); });
+            mark(up);
+          })
+          .catch(function () { mark(false); });
+      });
     </script>
     </body>
     </html>

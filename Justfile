@@ -89,18 +89,18 @@ backup dest="":
 restore archive="":
     sudo lab-restore "{{ archive }}"
 
-# Erase an external disk and set it up as an offsite disk (`lsblk` says which /dev/sdX); name is one of offsite.disks in settings.nix
+# Erase an external disk (`lsblk` says which /dev/sdX) and make it offsite disk <name>, one of offsite.disks in settings.nix; then back up onto it
 offsite-init device name:
-    sudo lab-offsite-init "{{ device }}" "{{ name }}"
+    sudo mkfs.ext4 -m 0 -L "{{ name }}" "{{ device }}"
+    sudo udevadm settle
+    sudo systemctl start "$(systemd-escape -p --suffix=mount /mnt/offsite/{{ name }})"
+    sudo mkdir /mnt/offsite/{{ name }}/borg
+    just --justfile "{{ justfile() }}" offsite "{{ name }}"
 
 # Back up onto a plugged-in offsite disk now, as plugging it in does; waits until it is done
 offsite name:
-    sudo systemctl start "lab-offsite@{{ name }}.service"
-    @sudo journalctl -u "lab-offsite@{{ name }}.service" -n 2 -o cat --no-pager
-
-# Which offsite disk is due, or how far the running backup is: the start page's Offsite card
-offsite-status:
-    @sudo curl -s --unix-socket /run/lab-status.sock http://lab/offsite
+    sudo systemctl start --wait "borgbackup-job-{{ name }}.service"
+    @echo "{{ name }} backed up and unmounted, safe to unplug"
 
 # Fresh machine: hardware config, install, restore
 migrate: hardware install restore
@@ -345,4 +345,4 @@ passwords:
     show forgejo "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/forgejo/admin-pass 2>/dev/null || true)"
     show speedtest "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/speedtest-tracker/admin-pass 2>/dev/null || true)"
     show uptime-kuma "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/private/uptime-kuma/admin-pass 2>/dev/null || true)"
-    show offsite - "$(sudo cat /var/lib/lab-offsite/key 2>/dev/null || true)"
+    show offsite - "$(sudo cat /var/lib/offsite/passphrase 2>/dev/null || true)"

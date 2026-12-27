@@ -373,18 +373,19 @@ in
     onCalendar = "Sun 05:30";
   };
 
-  # modules/offsite.nix: the array, mirrored onto external disks that leave
-  # the flat. each is LUKS-encrypted and labelled with its name
-  # (`just offsite-init`); plugged into lab, a listed one is backed up on its
-  # own. the one due next is the one backed up longest ago, in this order
-  # while none has been
+  # modules/offsite.nix: the array onto external disks that leave the flat,
+  # in turn, as borg repos. each is ext4 labelled with its name (`just
+  # offsite-init`); plugged into lab, a listed one is backed up on its own
   offsite = {
     disks = [
       "offsite-a"
       "offsite-b"
     ];
-    # the start page says one is due this long after the last backup
+    # one disk a month: each disk's uptime kuma monitor turns red when the
+    # disk has not been backed up for this times the number of disks
     everyDays = 30;
+    # borg prune: what each disk keeps besides its newest backup
+    keep.monthly = 6;
   };
 
   # pi-hole domain lists, applied on every boot (modules/pihole.nix);

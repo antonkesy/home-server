@@ -18,8 +18,7 @@ let
   # (modules/overview.nix): /up/<key> already knows how each service is
   # checked, the ones with no http of their own included. a status below
   # 500 is up, as the start page counts it, and no redirect is followed:
-  # one would lead back to the start page itself. not itself, nor a card
-  # with monitored = false: the offsite card is a reminder, not an outage
+  # one would lead back to the start page itself. not itself
   cards = map (c: {
     inherit (c) name;
     type = "http";
@@ -28,7 +27,7 @@ let
     accepted_statuscodes = [ "200-499" ];
     maxredirects = 0;
     timeout = 48;
-  }) (lib.filter (c: c.key != "uptimeKuma" && c.monitored or true) config.lab.overview.cards);
+  }) (lib.filter (c: c.key != "uptimeKuma") config.lab.overview.cards);
 
   # three pings each, as the ui's form does; the response time is their mean
   ping = name: hostname: {
@@ -71,7 +70,19 @@ let
     }
   ];
 
-  monitors = cards ++ internet;
+  # the offsite disks (modules/offsite.nix): each job pushes when it is done,
+  # so a disk not backed up for its turn of the rotation turns red. that is
+  # the reminder; the one red is the one to plug in
+  offsite = map (d: {
+    name = "Offsite: ${d}";
+    type = "push";
+    pushToken = config.lab.offsite.pushToken d;
+    interval = settings.offsite.everyDays * lib.length settings.offsite.disks * 86400;
+    retryInterval = 3600;
+    maxretries = 0;
+  }) settings.offsite.disks;
+
+  monitors = cards ++ internet ++ offsite;
 
   # the status page the start page shows on its right (modules/overview.nix),
   # also at https://<subdomain>/status/<slug>
@@ -86,6 +97,10 @@ let
       {
         name = "Internet";
         monitors = map (m: m.name) internet;
+      }
+      {
+        name = "Offsite";
+        monitors = map (m: m.name) offsite;
       }
     ];
   };

@@ -36,5 +36,4 @@ jobs:
       - name: Build the backup scripts
         run: |
           nix build --no-link \
-            .#nixosConfigurations.home-server.config.system.build.lab-backup-scripts \
-            .#nixosConfigurations.home-server.config.system.build.lab-offsite-scripts
+            .#nixosConfigurations.home-server.config.system.build.lab-backup-scripts
