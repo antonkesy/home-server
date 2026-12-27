@@ -207,6 +207,11 @@ in
     # crowd-sourced sponsorblock segments have had time to arrive. 0 is the
     # morning after the upload
     delayDays = 3;
+    # ytdl-sub stops a show at a video below 361p, taken for youtube
+    # throttling. a video that really is that small stops its show on every
+    # run, and nothing after it comes; a title containing one of these is let
+    # through. "Normi Potter 0.5" (coldmirror) is 240p
+    lowResolutionTitles = [ "Normi Potter 0.5" ];
     # daily, in the window nextcloud.previewOnCalendar already wakes the
     # disks for
     onCalendar = "08:00";

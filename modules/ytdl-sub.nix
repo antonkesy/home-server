@@ -43,6 +43,8 @@ let
       # upstream: "{episode_date_standardized} - {title}". the date is already
       # the episode number (sNN.eYYMMDDNN), which is what keeps the order
       episode_title = "{title}";
+      # a script list, as upstream's default "{ [] }"
+      resolution_assert_ignore_titles = "{ ${builtins.toJSON ycfg.lowResolutionTitles} }";
     };
     # upstream stops a URL at its first already-archived video, so a channel
     # whose newest videos are in never gets its older ones (a run that failed
@@ -148,6 +150,10 @@ in
       PrivateUsers = lib.mkForce false;
       # a first run over a whole channel takes hours
       TimeoutStartSec = "infinity";
+      # yt-dlp caches youtube's player code under the home, /var/empty, which
+      # is read-only: it fetched it anew every run, with a warning
+      CacheDirectory = "ytdl-sub";
+      Environment = [ "XDG_CACHE_HOME=%C/ytdl-sub" ];
     };
   };
 

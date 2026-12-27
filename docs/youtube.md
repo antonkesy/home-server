@@ -86,6 +86,12 @@ rotated away. Copy the file to lab, `just youtube-cookies cookies.txt`,
 delete the copy. It is not in the backup; when the bot errors come back, the
 session has expired, so export it again.
 
+A show that stops with "downloaded at a low resolution … you've probably
+been throttled" either hit throttling, which passes after a few hours, or a
+video that really is below 361p. The same title on every run means the
+latter: add it to `ytdlSub.lowResolutionTitles`. The check stays on for
+everything else.
+
 ## Skipping sponsors in Jellyfin
 
 ytdl-sub writes each SponsorBlock segment into the video as a chapter titled
