@@ -584,18 +584,18 @@ let
          first thing */
       .layout {
         display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 32px; align-items: start;
-        grid-template-areas: "monitor kuma" "monitor services";
+        grid-template-areas: "monitor side" "monitor services";
       }
       .monitor { grid-area: monitor; }
       .services { grid-area: services; }
-      .kuma { grid-area: kuma; }
+      .side { grid-area: side; }
       .layout > * > :first-child h2, .layout > * > h2:first-child { margin-top: 0; }
       @media (max-width: 880px) {
-        .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "kuma" "monitor" "services"; }
+        .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "monitor" "services"; }
       }
       @media (min-width: 1500px) {
         main { max-width: 1760px; }
-        .layout { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "monitor services kuma"; }
+        .layout { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "monitor services side"; }
       }
       .panel {
         background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
@@ -712,17 +712,17 @@ let
       .beats .maintenance { background: var(--fill); }
       .upct { flex: none; width: 56px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
       a.more { text-decoration: underline dotted; }
-      .flist { display: flex; flex-direction: column; gap: 8px; }
+      /* a panel under uptime's, gone while there is nothing to list */
+      .failures h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .failures .panel { gap: 8px; }
+      .failures .panel:has(.flist:empty):has(.more[hidden]) { display: none; }
+      .flist { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
       .flist:empty { display: none; }
-      .failures .more { margin-top: 8px; }
-      .fail {
-        display: flex; align-items: center; gap: 10px; padding: 10px 14px;
-        background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 13px;
-      }
-      .fail.failing { border-color: var(--down); }
+      .fail { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
       .fail .dot { flex: none; }
-      .fail .funit { font-weight: 600; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .fail .fwhat { margin-left: auto; color: var(--muted); text-align: right; white-space: nowrap; }
+      .fail .funit { min-width: 0; font-weight: 600; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .fail.failing .funit { color: var(--down); }
+      .fail .fwhat { margin-left: auto; color: var(--muted); text-align: right; }
       .fail:not(.failing) .funit { font-weight: 400; color: var(--muted); }
       a.more:hover { color: var(--fg); }
     </style>
@@ -769,20 +769,24 @@ let
           </div>
         </aside>
         <div class="services">
-          <section class="failures" aria-label="Failures">
-            <h2>Failures <span class="state loading">asking…</span></h2>
-            <div class="flist"></div>
-            <button type="button" class="more" hidden></button>
-          </section>
           ${lib.concatMapStrings group groups}
         </div>
-        <details class="kuma" data-kuma="https://${fqdn "uptimeKuma"}">
-          <summary><h2>Uptime <span class="state loading">asking…</span></h2></summary>
-          <div class="panel">
-            <div class="ugroups"></div>
-            <a class="more" href="https://${fqdn "uptimeKuma"}/status/${kumaStatusPage}">Open the status page</a>
-          </div>
-        </details>
+        <div class="side">
+          <details class="kuma" data-kuma="https://${fqdn "uptimeKuma"}">
+            <summary><h2>Uptime <span class="state loading">asking…</span></h2></summary>
+            <div class="panel">
+              <div class="ugroups"></div>
+              <a class="more" href="https://${fqdn "uptimeKuma"}/status/${kumaStatusPage}">Open the status page</a>
+            </div>
+          </details>
+          <section class="failures" aria-label="Failures">
+            <h2>Failures <span class="state loading">asking…</span></h2>
+            <div class="panel">
+              <div class="flist"></div>
+              <button type="button" class="more" hidden></button>
+            </div>
+          </section>
+        </div>
       </div>
       <footer>Icons from <a href="https://selfh.st/icons/">selfh.st/icons</a>, CC BY 4.0</footer>
     </main>

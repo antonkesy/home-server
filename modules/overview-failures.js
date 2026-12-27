@@ -54,8 +54,8 @@
 
     var state = box.querySelector(".state");
     if (failing.length) {
-      state.textContent = failing.length + " failing: " +
-        failing.map(function (u) { return u.unit; }).join(", ");
+      // the units are listed in the panel below
+      state.textContent = failing.length + " failing";
       state.className = "state down";
     } else if (f.units.length) {
       state.textContent = "none failing, " + f.units.length + " recovered in " + f.days + " days";
