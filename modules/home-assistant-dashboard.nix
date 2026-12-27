@@ -469,19 +469,19 @@ let
             ];
           }
           # off for the open balcony door (home-assistant-automations.nix)
-          (tile "input_boolean.radiator_off_balcony_door" "Off for the balcony door" {
+          (tile e.radiatorPaused "Off for the balcony door" {
             color = "orange";
-            visibility = onlyWhen "on" "input_boolean.radiator_off_balcony_door";
+            visibility = onlyWhen "on" e.radiatorPaused;
           })
           # the heating schedule (home-assistant-automations.nix): its three
           # targets, and when the night begins and ends; a tap on a time
           # opens its picker
           (subheading "Schedule")
-          (tile "input_number.heating_comfort" "Comfort" { features = slider; })
-          (tile "input_number.heating_night_away" "Night" { features = slider; })
-          (tile "input_number.heating_away" "Away" { features = slider; })
-          (tile "input_datetime.heating_night" "Night from" { })
-          (tile "input_datetime.heating_morning" "Morning from" { })
+          (tile e.heatingComfort "Comfort" { features = slider; })
+          (tile e.heatingNight "Night" { features = slider; })
+          (tile e.heatingAway "Away" { features = slider; })
+          (tile e.nightAt "Night from" { })
+          (tile e.morningAt "Morning from" { })
         ];
       }
 

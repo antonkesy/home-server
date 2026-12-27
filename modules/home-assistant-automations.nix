@@ -13,7 +13,14 @@ let
   cfg = config.services.home-assistant;
   e = import ./home-assistant-entities.nix;
 
-  radiatorPaused = "input_boolean.radiator_off_balcony_door";
+  inherit (e)
+    radiatorPaused
+    heatingComfort
+    heatingNight
+    heatingAway
+    nightAt
+    morningAt
+    ;
 
   radiatorIs = state: {
     condition = "state";
@@ -31,13 +38,6 @@ let
   # while nobody is home, night or day. the three temperatures and the two
   # times are all on the dashboard. only the target is set, never the mode:
   # off stays off (as for the balcony door below)
-  heatingComfort = "input_number.heating_comfort";
-  # once the night's and the away's together, hence its id; kept, so is the
-  # value set on the dashboard
-  heatingNight = "input_number.heating_night_away";
-  heatingAway = "input_number.heating_away";
-  nightAt = "input_datetime.heating_night";
-  morningAt = "input_datetime.heating_morning";
   # away is the away switch on, or the person in any state but home, a zone
   # other than home too; unknown, as right after a restart, counts as home.
   # the night may also begin after midnight, before the morning; both at the
