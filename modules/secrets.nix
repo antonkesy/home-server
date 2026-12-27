@@ -15,7 +15,6 @@ let
     "forgejo-setup.service"
     "uptime-kuma-setup.service"
     "podman-speedtest-tracker.service"
-    "podman-borg-ui.service"
   ];
 in
 {
@@ -58,12 +57,9 @@ in
       ensure /var/lib/immich/admin-pass "$(pw)"
       ensure /var/lib/soju/admin-pass "$(pw)"
       ensure /var/lib/forgejo/admin-pass "$(pw)"
-      # the offsite disks' borg passphrase, typed into borg ui when a disk's
-      # repo is made (modules/offsite.nix); without it the disks cannot be
-      # read: `just passwords` prints it
+      # the offsite disks' borg passphrase (modules/offsite.nix); without it,
+      # and without lab, they cannot be read: `just passwords` prints it
       ensure /var/lib/offsite/passphrase "$(pw)"
-      # borg ui's admin, for the first login only: borg ui asks for a new one
-      ensure /var/lib/offsite/borg-ui.env "INITIAL_ADMIN_PASSWORD=$(pw)"
       # under private/: uptime kuma runs as a DynamicUser (modules/uptime-kuma.nix)
       ensure /var/lib/private/uptime-kuma/admin-pass "$(pw)"
       # laravel's key is 32 random bytes, base64 with a prefix; the password

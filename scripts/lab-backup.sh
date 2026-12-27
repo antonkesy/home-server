@@ -21,7 +21,7 @@ stage=$(mktemp -d /var/tmp/lab-backup.XXXXXX)
 name="$host-$(date +%Y-%m-%d-%H%M).tar.zst"
 # sqlite holders, matter-server's live json and otbr-agent's network, down
 # only for the copy
-stopped=(matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service paperless-scheduler.service paperless-task-queue.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service podman-speedtest-tracker.service podman-borg-ui.service soju.service)
+stopped=(matter-server.service otbr-agent.service jellyfin.service audiobookshelf.service paperless-scheduler.service paperless-task-queue.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service podman-speedtest-tracker.service soju.service)
 restarted=("${stopped[@]}")
 down=0
 cleanup() {
@@ -76,7 +76,7 @@ for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/hass var/lib/jellyfin var/lib/audiobookshelf var/lib/pihole var/lib/musicgrabber var/lib/metube/state var/lib/tailscale var/lib/soju \
   var/lib/private/matter-server var/lib/thread \
   var/lib/forgejo var/lib/private/uptime-kuma/admin-pass var/lib/speedtest-tracker \
-  var/lib/offsite var/lib/borg-ui \
+  var/lib/offsite/passphrase \
   "${LAB_YOUTUBE_SUBSCRIPTIONS#/}"; do
   [ -e "$p" ] && include+=("$p")
 done

@@ -64,7 +64,6 @@ in
     forgejo = "git";
     uptimeKuma = "uptime";
     speedtestTracker = "speed";
-    borgUi = "borg";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -375,9 +374,8 @@ in
   };
 
   # modules/offsite.nix: the array onto external disks that leave the flat,
-  # in turn, as borg repos, backed up from borg ui's button. each is ext4
-  # labelled with its name (`just offsite-init`); the repos, the backup plans
-  # and their pruning are set up in borg ui (docs/backup.md)
+  # in turn, as borg repos. each is ext4 labelled with its name; `just
+  # offsite <disk>` sets one up and backs up onto it
   offsite = {
     disks = [
       "offsite-a"
@@ -386,8 +384,8 @@ in
     # one disk a month: each disk's uptime kuma monitor turns red when the
     # disk has not been backed up for this times the number of disks
     everyDays = 30;
-    # pinned; bump by hand. fully qualified: podman has no search registries
-    image = "docker.io/ainullcode/borg-ui:2.4.15";
+    # borg prune: what each disk keeps besides its newest backup
+    keep.monthly = 6;
   };
 
   # pi-hole domain lists, applied on every boot (modules/pihole.nix);
@@ -439,7 +437,5 @@ in
     forgejo = 3030;
     uptimeKuma = 3001;
     speedtestTracker = 8765;
-    # upstream's 8081 is otbr-agent's rest api on the host
-    borgUi = 8090;
   };
 }

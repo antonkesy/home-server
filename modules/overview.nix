@@ -197,12 +197,6 @@ let
           where = backupShare;
         }
         {
-          key = "borgUi";
-          name = "Borg UI";
-          about = "The array onto the offsite disks, by hand";
-          color = "#2b6cb0";
-        }
-        {
           key = "uptimeKuma";
           name = "Uptime Kuma";
           about = "Every dot here over time, and alerts";
@@ -252,7 +246,6 @@ let
     pihole = selfhst "pi-hole" "sha256-g7zQhg7Zmmu+pctmHg9DLFcA3BeSjVMyucZwhSR8+PA=";
     tailscale = selfhst "tailscale" "sha256-huVxAFCRyXVCraixmvdaiziJPPJFs7BWJPQPKntOC0Y=";
     uptimeKuma = selfhst "uptime-kuma" "sha256-ew+1AJf/t4h/Fvhsik4li2bBKdLyhDcG9uwNWna2uLs=";
-    borgUi = selfhst "borg" "sha256-gCZZT7x+R9bsRtOCYCr5/W5tS3IU+UmgT6rA3HO2wIY=";
     certificate = selfhst "lets-encrypt" "sha256-3/43T+TEAcf8i1mUmBvE1HEX859Gaq6Ss8wc+ICAK54=";
     # a closed book
     bookOrbit = glyph "bookOrbit" ''<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4"/>'';
