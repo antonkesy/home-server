@@ -32,6 +32,17 @@ rec {
   co2 = "sensor.alpstuga_air_quality_monitor_carbon_dioxide";
   pm25 = "sensor.alpstuga_air_quality_monitor_pm2_5";
   radiator = "climate.radiator_thermostat_ii_m_2";
+  # helpers declared in home-assistant-automations.nix. on while the radiator
+  # is off for the open balcony door
+  radiatorPaused = "input_boolean.radiator_off_balcony_door";
+  # the heating schedule's targets and times. the night's was once the
+  # night's and the away's together, hence its id; kept, so is the value set
+  # on the dashboard
+  heatingComfort = "input_number.heating_comfort";
+  heatingNight = "input_number.heating_night_away";
+  heatingAway = "input_number.heating_away";
+  nightAt = "input_datetime.heating_night";
+  morningAt = "input_datetime.heating_morning";
   # measured at the valve, so warmer than the room while it heats
   radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
   bedroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_3";
@@ -124,7 +135,9 @@ rec {
   # what draws power, each once, for the dashboard's power tiles and per-day
   # bars and the energy panel's devices: the work desk's and the bathroom's
   # plugs feed others, so what is left of each is worked out
-  # (home-assistant-sensors.nix) and they are not listed
+  # (home-assistant-sensors.nix) and they are not listed. inWall: a plug of
+  # its own, plugged into the wall, so in wallPlugs below; a new plug in the
+  # wall is only an entry here
   consumers = [
     {
       power = workDeskPcPower;
@@ -152,39 +165,53 @@ rec {
     }
     {
       power = kettlePower;
+      inWall = true;
       energy = kettleEnergy;
       name = "Kettle";
       icon = "mdi:kettle";
     }
     {
       power = riceCookerPower;
+      inWall = true;
       energy = riceCookerEnergy;
       name = "Rice Cooker";
       icon = "mdi:rice";
     }
     {
       power = popcornPower;
+      inWall = true;
       energy = popcornEnergy;
       name = "Popcorn Maker";
       icon = "mdi:popcorn";
     }
     {
       power = crockPotPower;
+      inWall = true;
       energy = crockPotEnergy;
       name = "Crock Pot";
       icon = "mdi:pot-steam";
     }
     {
       power = waterFilterPower;
+      inWall = true;
       energy = waterFilterEnergy;
       name = "Water Filter";
       icon = "mdi:water-pump";
     }
     {
       power = vacuumDockPower;
+      inWall = true;
       energy = vacuumDockEnergy;
       name = "Stephan's Dock";
       icon = "mdi:robot-vacuum";
     }
   ];
+
+  # every plug that is plugged into the wall, so the ones they feed are in it
+  # once: all the plugs together (home-assistant-sensors.nix)
+  wallPlugs = [
+    deskPower
+    bathroomAllPower
+  ]
+  ++ map (c: c.power) (builtins.filter (c: c.inWall or false) consumers);
 }

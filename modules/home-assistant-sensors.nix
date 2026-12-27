@@ -39,19 +39,6 @@ let
     method = "left";
     round = 3;
   };
-
-  # every plug that is plugged into the wall, so the ones they feed are in it
-  # once (home-assistant-entities.nix)
-  wallPlugs = [
-    e.deskPower
-    e.bathroomAllPower
-    e.kettlePower
-    e.riceCookerPower
-    e.popcornPower
-    e.crockPotPower
-    e.waterFilterPower
-    e.vacuumDockPower
-  ];
 in
 {
   services.home-assistant.config.template = [
@@ -81,9 +68,11 @@ in
           state_class = "measurement";
           unit_of_measurement = "W";
           state = "{{ (${
-            builtins.concatStringsSep " + " (map (p: "states('${p}') | float(0)") wallPlugs)
+            builtins.concatStringsSep " + " (map (p: "states('${p}') | float(0)") e.wallPlugs)
           }) | round(1) }}";
-          availability = "{{ ${builtins.concatStringsSep " or " (map (p: "has_value('${p}')") wallPlugs)} }}";
+          availability = "{{ ${
+            builtins.concatStringsSep " or " (map (p: "has_value('${p}')") e.wallPlugs)
+          } }}";
         }
       ];
     }
