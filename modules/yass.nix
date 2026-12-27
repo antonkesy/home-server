@@ -1,5 +1,4 @@
 {
-  lib,
   settings,
   yass,
   ...
