@@ -24,6 +24,7 @@ below, with a dot for whether each one answers.
 | [Nextcloud](https://cloud.antonkesy.de)           | every folder on the disks, from anywhere        |
 | [Paperless-ngx](https://paperless.antonkesy.de)   | scanned documents, searchable                   |
 | [YASS](https://scan.antonkesy.de)                 | scan on the Epson, straight into Paperless      |
+| [MicroBin](https://paste.antonkesy.de)            | text and small files between machines           |
 | [MusicGrabber](https://music.antonkesy.de)        | search a song, download it into the library     |
 | [MeTube](https://youtube.antonkesy.de)            | paste a YouTube link, download it               |
 | ytdl-sub                                          | followed YouTube channels, as shows in Jellyfin |

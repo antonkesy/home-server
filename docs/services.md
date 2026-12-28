@@ -15,6 +15,7 @@
 | Uptime Kuma       | [https://uptime.antonkesy.de](https://uptime.antonkesy.de)         | [http://lab:3001](http://lab:3001)             | `/var/lib/private/uptime-kuma/admin-pass` (user `ak`)       | web; alerts go wherever a notification is set up                                                                                                                                                                                                      |
 | Speedtest Tracker | [https://speed.antonkesy.de](https://speed.antonkesy.de)           | [http://lab:8765](http://lab:8765)             | `/var/lib/speedtest-tracker/admin-pass` (user `adminEmail`) | web only                                                                                                                                                                                                                                              |
 | YASS              | [https://scan.antonkesy.de](https://scan.antonkesy.de)             | [http://lab:8085](http://lab:8085)             | none                                                        | web, installable as an app from the browser                                                                                                                                                                                                           |
+| MicroBin          | [https://paste.antonkesy.de](https://paste.antonkesy.de)           | [http://lab:8087](http://lab:8087)             | none; `/admin` is `admin`, `just passwords`                 | web, `curl`                                                                                                                                                                                                                                           |
 | soju              | `ircs://irc.antonkesy.de:6697`                                     | ---------------------------------------------- | `/var/lib/soju/admin-pass` (user `ak`)                      | [gamja](https://chat.antonkesy.de) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
 | Tailscale         | ------------------------------------------------------------------ | ---------------------------------------------- | `just tailscale-up` once, logs in via browser               | [Tailscale](https://play.google.com/store/apps/details?id=com.tailscale.ipn) (Android); [desktop clients](https://tailscale.com/download)                                                                                                             |
 | Pi-hole           | [https://pihole.antonkesy.de](https://pihole.antonkesy.de)         | [http://lab:4000/admin](http://lab:4000/admin) | `/var/lib/pihole/pihole.env`                                | web only                                                                                                                                                                                                                                              |
@@ -163,6 +164,34 @@ sane's `epsonds` backend (`yass.device`); `scanimage -L` on lab lists it, and
 since sane talks to it over libusb. Scans in progress are kept in
 `/var/lib/yass/sessions` for 24 hours. There is no login: anyone on the LAN
 or the tailnet can scan, see and delete scans.
+
+## MicroBin
+
+MicroBin (`modules/microbin.nix`) at
+[https://paste.antonkesy.de](https://paste.antonkesy.de) passes text and
+files between machines: paste or drop it in, then open it on the other one
+from _List_, by its link or by the QR code. A paste stays until it is
+deleted, unless an expiry is picked (`microbin.defaultExpiry`); a file can be
+up to `microbin.maxFileMB` (100 MB), since they are on the SSD and in the
+weekly archive. From a terminal, with nothing to install:
+
+```bash
+# in ~/.zshrc or ~/.bashrc: text from stdin, or a file; prints the link
+paste-lab() {
+  local field='content=<-'
+  [ $# -eq 0 ] || field="file=@$1"
+  curl -sS -F "$field" -o /dev/null -w '%{redirect_url}\n' https://paste.antonkesy.de/upload
+}
+
+dmesg | paste-lab
+paste-lab notes.pdf
+# the text alone: /raw/ in place of /upload/ in the link; a file: /file/
+curl -s https://paste.antonkesy.de/raw/cat-sloth
+```
+
+There is no login: anyone on the LAN or the tailnet can read, change and
+delete every paste. For a password, set its privacy to _Private_ or _Secret_,
+which encrypts it.
 
 ## MusicGrabber
 

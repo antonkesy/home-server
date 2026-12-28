@@ -64,6 +64,7 @@ in
     forgejo = "git";
     uptimeKuma = "uptime";
     speedtestTracker = "speed";
+    microbin = "paste";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -243,6 +244,17 @@ in
     # backs are dropped by the blank page detection. each browser can still
     # pick another source, and remembers it
     source = "duplex";
+  };
+
+  # modules/microbin.nix: text and small files, passed between machines. no
+  # login, so LAN and tailnet only
+  microbin = {
+    # what a paste gets when it does not say; 10min, 1hour, 24hour, 1week,
+    # 1month, ..., never
+    defaultExpiry = "never";
+    # per file. they are on the SSD and in every weekly archive; anything
+    # bigger belongs in nextcloud
+    maxFileMB = 100;
   };
 
   # modules/forgejo.nix: the git forge, with actions. the login is `user`,
@@ -433,6 +445,7 @@ in
     # ircs, not behind the proxy (modules/soju.nix)
     soju = 6697;
     yass = 8085;
+    microbin = 8087;
     # upstream's 3000 is bookorbit's
     forgejo = 3030;
     uptimeKuma = 3001;

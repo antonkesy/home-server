@@ -15,6 +15,7 @@ let
     "forgejo-setup.service"
     "uptime-kuma-setup.service"
     "podman-speedtest-tracker.service"
+    "microbin.service"
   ];
 in
 {
@@ -67,6 +68,8 @@ in
       ensure /var/lib/speedtest-tracker/admin-pass "$(pw)"
       ensure /var/lib/speedtest-tracker/speedtest-tracker.env "$(printf 'APP_KEY=base64:%s\nADMIN_PASSWORD=%s\n' \
         "$(head -c 32 /dev/urandom | base64)" "$(cat /var/lib/speedtest-tracker/admin-pass)")"
+      # a DynamicUser too (modules/microbin.nix)
+      ensure /var/lib/private/microbin/microbin.env "MICROBIN_ADMIN_PASSWORD=$(pw)"
       ensure /var/lib/pihole/pihole.env "FTLCONF_webserver_api_password=$(pw)"
       ensure /var/lib/bookorbit/admin-pass "$(mixed)"
       # the setup token gates the first account (modules/bookorbit.nix)

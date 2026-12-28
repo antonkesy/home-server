@@ -32,6 +32,7 @@ Nextcloud login away. Inside:
   secrets, avatars, attachments, packages and Actions logs, the runner's
   registration
 - Speedtest Tracker: its database (every result, the settings), the app key
+- MicroBin: every paste and its files, the admin password
 - Uptime Kuma: its database without the history - the notifications,
   settings and any monitor added by hand
 
@@ -42,7 +43,7 @@ thumbnails, caches, logs, Home Assistant and Uptime Kuma history. The mirror is 
 one disk dying - the archive sits on the same machine as the state it
 backs up, so fire, theft or a dead PSU takes both. The [offsite
 disks](#offsite-disks) are what does not.
-Jellyfin, Audiobookshelf, Paperless, Pi-hole and the Matter server are stopped for the duration of the tar, so
+Jellyfin, Audiobookshelf, Paperless, Pi-hole, MicroBin and the Matter server are stopped for the duration of the tar, so
 LAN DNS is briefly gone; the copy is compared against the staged archive
 after a sync.
 

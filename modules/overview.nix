@@ -77,6 +77,12 @@ let
           about = "Scan on the DS-530 II, save into Paperless";
           color = "#b0569a";
         }
+        {
+          key = "microbin";
+          name = "MicroBin";
+          about = "Paste text or a file, open it on another machine";
+          color = "#5c7a3a";
+        }
       ];
     }
     {
@@ -243,6 +249,7 @@ let
     immich = selfhst "immich" "sha256-fRpBuaEkqsOWeo6EPaM5STQyUjFWPKFelym1U0zeB/Y=";
     audiobookshelf = selfhst "audiobookshelf" "sha256-VBWO998cOfumOVSQ3OeEEHzA/4BpGm8bE6Zy8bOY44A=";
     metube = selfhst "metube" "sha256-5UzH3bfzaD1fkELpOJypaR+Eepx7qyw2gIYtvTnj8XQ=";
+    microbin = selfhst "microbin" "sha256-HH1i3Ws9DiphXNjC4nxlzlBSSHFu6uG05ysyDGbRq+8=";
     nextcloud = selfhst "nextcloud" "sha256-5X/4L1vRcT0xtZkC86iIAY50y//wDlMRWZWnN4foFXE=";
     paperless = selfhst "paperless-ngx" "sha256-nPpzMTzWyzKO8nhziBMZ8EwMOzNaFLwfx/za4urbriM=";
     forgejo = selfhst "forgejo" "sha256-Un3ClG7lTRrROxL2zO/hw9KjcIiHGWBc6mlYAIrYITA=";
