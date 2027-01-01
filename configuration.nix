@@ -25,6 +25,7 @@
     ./modules/matter.nix
     ./modules/metube.nix
     ./modules/microbin.nix
+    ./modules/convertx.nix
     ./modules/musicgrabber.nix
     ./modules/nextcloud.nix
     ./modules/offsite.nix

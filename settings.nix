@@ -65,6 +65,7 @@ in
     uptimeKuma = "uptime";
     speedtestTracker = "speed";
     microbin = "paste";
+    convertx = "convert";
   };
 
   # pi-hole upstreams; also the host's own resolvers (modules/pihole.nix)
@@ -255,6 +256,19 @@ in
     # per file. they are on the SSD and in every weekly archive; anything
     # bigger belongs in nextcloud
     maxFileMB = 100;
+  };
+
+  # modules/convertx.nix: images, video, audio, documents and ebooks from one
+  # format into another. no login, so LAN and tailnet only
+  convertx = {
+    # uploads and results are deleted once they are older than this; looked
+    # at just as often, so at the latest after twice as long
+    keepHours = 24;
+    # files of one upload converted at the same time
+    parallel = 2;
+    # upload, conversion and the page together; an upload is in memory whole
+    # until it has arrived
+    memoryMax = "6G";
   };
 
   # modules/forgejo.nix: the git forge, with actions. the login is `user`,
@@ -449,6 +463,7 @@ in
     soju = 6697;
     yass = 8085;
     microbin = 8087;
+    convertx = 8089;
     # upstream's 3000 is bookorbit's
     forgejo = 3030;
     uptimeKuma = 3001;

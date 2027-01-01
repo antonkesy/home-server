@@ -83,6 +83,12 @@ let
           about = "Paste text or a file, open it on another machine";
           color = "#5c7a3a";
         }
+        {
+          key = "convertx";
+          name = "ConvertX";
+          about = "Images, video, audio, documents into another format";
+          color = "#a8642a";
+        }
       ];
     }
     {
@@ -269,6 +275,8 @@ let
     musicGrabber = glyph "musicGrabber" ''<path d="M9 18V5l10-2v11"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>'';
     # a sheet going into a scanner
     yass = glyph "yass" ''<rect x="3" y="12" width="18" height="7" rx="2"/><path d="M7 12V5h10v7M7 15.5h6"/>'';
+    # one arrow there, one back
+    convertx = glyph "convertx" ''<path d="M4 8h15l-4-4M20 16H5l4 4"/>'';
     # a speech bubble
     gamja = glyph "gamja" ''<path d="M4 5h16v11H9l-5 4z"/>'';
     # irc's channel sign

@@ -60,6 +60,7 @@ flowchart TD
     soj["soju :6697 ircs<br>irc.home.example"]
     ysb["yass :8085<br>scanner, no login"]
     mbb["microbin :8087<br>pastebin, no login"]
+    cxb["convertx :8089<br>file converter, no login"]
     fjb["forgejo :3030<br>git over sshd :22"]
     ukb["uptime-kuma :3001<br>polls the start page checks<br>and the internet every minute"]
     stb["speedtest-tracker in podman<br>:8765"]
@@ -90,8 +91,8 @@ flowchart TD
   soj --> libera["irc.libera.chat"]
   remote["tailnet peer"] --> ts --> client
   client --> ngx
-  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb & mbb & fjb & ukb & stb
-  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb & mbb & fjb & ukb & stb
+  ngx --> ncb & has & jfb & abs & plb & imb & mgb & mtb & bob & ph & soj & ysb & mbb & cxb & fjb & ukb & stb
+  client -.-> jfb & abs & plb & imb & mgb & mtb & bob & ysb & mbb & cxb & fjb & ukb & stb
   ukb --> ngx
   ukb --> st
   ukb & stb --> internet["the internet"]

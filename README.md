@@ -23,6 +23,7 @@ below, with a dot for whether each one answers.
 | [Paperless-ngx](https://paperless.home.example)   | scanned documents, searchable                   |
 | [YASS](https://scan.home.example)                 | scan on the Epson, straight into Paperless      |
 | [MicroBin](https://paste.home.example)            | text and small files between machines           |
+| [ConvertX](https://convert.home.example)          | images, video, documents into another format    |
 | [MusicGrabber](https://music.home.example)        | search a song, download it into the library     |
 | [MeTube](https://youtube.home.example)            | paste a YouTube link, download it               |
 | ytdl-sub                                          | followed YouTube channels, as shows in Jellyfin |

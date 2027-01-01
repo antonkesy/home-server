@@ -16,6 +16,7 @@
 | Speedtest Tracker | [https://speed.home.example](https://speed.home.example)           | [http://lab:8765](http://lab:8765)             | `/var/lib/speedtest-tracker/admin-pass` (user `adminEmail`) | web only                                                                                                                                                                                                                                              |
 | YASS              | [https://scan.home.example](https://scan.home.example)             | [http://lab:8085](http://lab:8085)             | none                                                        | web, installable as an app from the browser                                                                                                                                                                                                           |
 | MicroBin          | [https://paste.home.example](https://paste.home.example)           | [http://lab:8087](http://lab:8087)             | none; `/admin` is `admin`, `just passwords`                 | web, `curl`                                                                                                                                                                                                                                           |
+| ConvertX          | [https://convert.home.example](https://convert.home.example)       | [http://lab:8089](http://lab:8089)             | none                                                        | web only                                                                                                                                                                                                                                              |
 | soju              | `ircs://irc.home.example:6697`                                     | ---------------------------------------------- | `/var/lib/soju/admin-pass` (user `ak`)                      | [gamja](https://chat.home.example) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
 | Tailscale         | ------------------------------------------------------------------ | ---------------------------------------------- | `just tailscale-up` once, logs in via browser               | [Tailscale](https://play.google.com/store/apps/details?id=com.tailscale.ipn) (Android); [desktop clients](https://tailscale.com/download)                                                                                                             |
 | Pi-hole           | [https://pihole.home.example](https://pihole.home.example)         | [http://lab:4000/admin](http://lab:4000/admin) | `/var/lib/pihole/pihole.env`                                | web only                                                                                                                                                                                                                                              |
@@ -196,6 +197,22 @@ curl -s https://paste.home.example/raw/cat-sloth
 There is no login: anyone on the LAN or the tailnet can read, change and
 delete every paste. For a password, set its privacy to _Private_ or _Secret_,
 which encrypts it.
+
+## ConvertX
+
+ConvertX (`modules/convertx.nix`) at
+[https://convert.home.example](https://convert.home.example) converts files
+in the browser: drop one or several of a kind in, pick the format, download
+the result. Images, video and audio, documents, ebooks, 3D models and more,
+each by the tool made for it (ffmpeg, ImageMagick, LibreOffice, Calibre,
+...); where several can do it, the list names them. Nothing leaves lab.
+
+There is no login, but each browser sees only what it uploaded. Uploads and
+results are deleted after a day or two (`convertx.keepHours`) and are in no
+backup; what should stay is downloaded. An upload takes about twice its size
+in memory until it has arrived, so with `convertx.memoryMax` at 6 GB a file
+can be about 2 GB. Video is converted on the CPU, behind everything else lab
+does.
 
 ## MusicGrabber
 

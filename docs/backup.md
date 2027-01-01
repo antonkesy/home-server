@@ -40,7 +40,7 @@ Nextcloud login away. Inside:
 Not inside: user files, media (YouTube downloads too; each show's download
 archive is a dotfile next to its videos), Forgejo's repositories and LFS
 objects, Paperless documents, previews, Immich
-thumbnails, caches, logs, Home Assistant and Uptime Kuma history. The mirror is what covers those, and it only covers
+thumbnails, caches, ConvertX's files, logs, Home Assistant and Uptime Kuma history. The mirror is what covers those, and it only covers
 one disk dying - the archive sits on the same machine as the state it
 backs up, so fire, theft or a dead PSU takes both. The [offsite
 disks](#offsite-disks) are what does not.
