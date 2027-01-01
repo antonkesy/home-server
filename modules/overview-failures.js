@@ -1,8 +1,9 @@
 // the failures panel: /failures is what failed over the last week, from the
 // journal (scripts/lab-failures.sh), failing first. one still failing is
 // red and always shown; one that ran well since is grey, behind a button,
-// until it ages out. asked again a minute after each answer, not while the
-// tab is hidden
+// until it ages out. a unit leads to failure.html, its log and what to do
+// about it. asked again a minute after each answer, not while the tab is
+// hidden
 (function () {
   var box = document.querySelector(".failures");
   if (!box) return;
@@ -43,7 +44,10 @@
       var dot = el("span", "dot" + (u.failing ? " down" : ""));
       dot.title = u.failing ? "still failing" : "ran well since";
       row.appendChild(dot);
-      row.appendChild(el("span", "funit", u.unit));
+      var name = el("a", "funit", u.unit);
+      name.href = "/failure.html?unit=" + encodeURIComponent(u.unit);
+      name.title = "its log, and what to do about it";
+      row.appendChild(name);
       var what = el("span", "fwhat",
         (u.count > 1 ? u.count + "× · " : "") + u.result + " · " + ago(u.last) +
         (u.failing ? "" : " · ok since"));

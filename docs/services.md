@@ -40,7 +40,11 @@ which are down - that opens into the same list and stays as it was left.
 Above the cards, the failures of the last 7 days, from the journal
 (`scripts/lab-failures.sh`): a unit whose last run failed, or that is failed
 now, is red, with how often and when; one that ran well since is behind
-_Show N recovered_ until it ages out. A switch clears the failed units, so
+_Show N recovered_ until it ages out. Its name opens a page with the log of
+its last failed runs, their error lines on top, and the commands to look at
+it and start it again; that log is open to whoever can open the start page,
+without a login. In the uptime line, the name of a monitor that is down opens
+it in Uptime Kuma. A switch clears the failed units, so
 `systemctl --failed` alone would miss most of them.
 The names resolve on the LAN
 only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep working

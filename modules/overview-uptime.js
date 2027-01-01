@@ -38,6 +38,8 @@
     box.open = wide.matches || localStorage.getItem(KEY) === "1";
   }
   box.querySelector("summary").addEventListener("click", function (ev) {
+    // a monitor's name in the line leads to it, and opens nothing
+    if (ev.target.closest("a")) return;
     if (wide.matches) {
       ev.preventDefault();
       return;
@@ -46,6 +48,22 @@
   });
   wide.addEventListener("change", place);
   place();
+
+  function link(m, name, cls) {
+    var a = el("a", cls, name);
+    a.href = box.dataset.kuma + "/dashboard/" + m.id;
+    a.title = m.name;
+    return a;
+  }
+  // "2 down: a, b", each name a link to its monitor
+  function named(state, word, mons) {
+    state.textContent = mons.length + " " + word + ": ";
+    mons.forEach(function (x, i) {
+      if (i) state.appendChild(document.createTextNode(", "));
+      state.appendChild(link(x.m, x.name));
+    });
+    state.className = "state " + word;
+  }
 
   function render(beats) {
     var list = box.querySelector(".ugroups");
@@ -61,17 +79,14 @@
         // the group's name again in front of the monitor's is left out
         var name = m.name.indexOf(g.name + ": ") === 0 ? m.name.slice(g.name.length + 2) : m.name;
         total++;
-        if (state === "down") down.push(name);
-        if (state === "pending") pending.push(name);
+        if (state === "down") down.push({ m: m, name: name });
+        if (state === "pending") pending.push({ m: m, name: name });
 
         var row = el("div", "mon " + state);
         var dot = el("span", "dot " + state);
         dot.title = state;
         row.appendChild(dot);
-        var a = el("a", "mname", name);
-        a.href = box.dataset.kuma + "/dashboard/" + m.id;
-        a.title = m.name;
-        row.appendChild(a);
+        row.appendChild(link(m, name, "mname"));
         // newest on the right; as many as there is room for
         var bars = el("span", "beats");
         hist.forEach(function (b) {
@@ -91,11 +106,9 @@
 
     var state = box.querySelector(".state");
     if (down.length) {
-      state.textContent = down.length + " down: " + down.join(", ");
-      state.className = "state down";
+      named(state, "down", down);
     } else if (pending.length) {
-      state.textContent = pending.length + " pending: " + pending.join(", ");
-      state.className = "state pending";
+      named(state, "pending", pending);
     } else {
       state.textContent = "all " + total + " up";
       state.className = "state up";

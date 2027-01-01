@@ -425,6 +425,7 @@ let
     name = "lab-failures";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.gnugrep
       pkgs.jq
       config.systemd.package
     ];
@@ -441,6 +442,7 @@ let
       pkgs.util-linux
       pkgs.jq
       pkgs.curl
+      pkgs.gnused
       pkgs.openssl
       pkgs.bluez
       config.systemd.package
@@ -481,6 +483,17 @@ let
       fi
       if [ "$key" = failures ]; then
         out=$(${lib.getExe failures})
+        reply "200 OK" application/json "$out"
+        exit 0
+      fi
+      # one failed unit's log; the name comes url-encoded, and the script
+      # only compares it with those that failed
+      if [ "''${key%%\?*}" = failure-log ]; then
+        unit=""
+        case $key in
+          *\?unit=*) printf -v unit '%b' "$(sed 's/\\/\\\\/g; s/%/\\x/g' <<<"''${key#*\?unit=}")" ;;
+        esac
+        out=$(${lib.getExe failures} "$unit")
         reply "200 OK" application/json "$out"
         exit 0
       fi
@@ -598,7 +611,7 @@ let
     </section>
   '';
 
-  # the colours, light and dark, and the page's base; both pages share them
+  # the colours, light and dark, and the page's base; every page shares them
   palette = ''
     :root {
       --bg: #f4f5f7; --card: #fff; --fg: #1d2129; --muted: #626a77;
@@ -620,7 +633,7 @@ let
     }
   '';
 
-  # the browser tab's icon, for both pages: a house with a server in it
+  # the browser tab's icon, for every page: a house with a server in it
   favicon = pkgs.writeText "favicon.svg" ''
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
       <rect width="32" height="32" rx="7" fill="#2a78d6"/>
@@ -757,6 +770,8 @@ let
       }
       .kuma.pinned summary { cursor: default; }
       .kuma.pinned summary h2::after { content: none; }
+      .state a { color: inherit; text-decoration: underline dotted; }
+      .state a:hover { text-decoration: underline; }
       .state.up { color: var(--up); }
       .state.down { color: var(--down); }
       .state.pending { color: var(--warn); }
@@ -782,7 +797,8 @@ let
       .flist:empty { display: none; }
       .fail { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
       .fail .dot { flex: none; }
-      .fail .funit { min-width: 0; font-weight: 600; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .fail .funit { min-width: 0; font-weight: 600; font-family: ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: underline dotted; }
+      .fail .funit:hover { text-decoration: underline; }
       .fail.failing .funit { color: var(--down); }
       .fail .fwhat { margin-left: auto; color: var(--muted); text-align: right; }
       .fail:not(.failing) .funit { font-weight: 400; color: var(--muted); }
@@ -968,10 +984,67 @@ let
     </html>
   '';
 
+  # where a unit in the failures panel leads, ?unit=: its log and what to do
+  failurePage = pkgs.writeTextDir "failure.html" ''
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <title>Failure · ${settings.hostName}</title>
+    <style>
+      ${palette}
+      main { max-width: 1100px; margin: 0 auto; padding: 40px 16px 56px; }
+      h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+      h1 a { color: var(--muted); text-decoration: none; }
+      h1 a:hover { color: var(--fg); }
+      h2 {
+        margin: 28px 0 12px; font-size: 13px; font-weight: 600;
+        text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+      }
+      p { margin: 6px 0 0; }
+      .about { color: var(--muted); }
+      .state.up { color: var(--up); }
+      .state.down { color: var(--down); }
+      .panel, .run { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+      .run { margin-bottom: 12px; }
+      .run summary { cursor: pointer; font-weight: 600; }
+      .run h3 { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+      .run h3 + pre.log { margin-top: 6px; }
+      dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+      dt { color: var(--muted); }
+      dd { margin: 0; overflow-wrap: anywhere; }
+      code { font-family: ui-monospace, monospace; font-size: 13px; user-select: all; }
+      pre.log {
+        margin: 12px 0 0; padding: 10px; max-height: 60vh; overflow: auto; font-size: 12px;
+        background: var(--bg); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+    </style>
+    </head>
+    <body>
+    <main>
+      <h1><a href="/">${settings.hostName}</a> / <span class="unit"></span></h1>
+      <p class="about"></p>
+      <p class="state">asking…</p>
+      <section class="do" hidden>
+        <h2>On ${settings.hostName}, in a terminal</h2>
+        <div class="panel"><dl class="commands"></dl></div>
+        <h2>Its last failed runs</h2>
+        <div class="runs"></div>
+      </section>
+    </main>
+    <script>
+      ${builtins.readFile ./overview-failure.js}
+    </script>
+    </body>
+    </html>
+  '';
+
   # the page and its icons, as nginx serves them
   site = pkgs.runCommand "overview" { } ''
     mkdir -p $out/icons
-    cp ${page}/index.html ${offsitePage}/offsite.html $out/
+    cp ${page}/index.html ${offsitePage}/offsite.html ${failurePage}/failure.html $out/
     cp ${favicon} $out/favicon.svg
     ${lib.concatStrings (lib.mapAttrsToList (key: icon: "cp ${icon} $out/icons/${key}.svg\n") icons)}
   '';
@@ -1059,6 +1132,14 @@ in
           };
           "= /failures" = {
             proxyPass = "http://unix:${statusSocket}:/failures";
+            extraConfig = ''
+              proxy_connect_timeout 3s;
+              proxy_read_timeout 10s;
+            '';
+          };
+          # ?unit=, which nginx passes on
+          "= /failures/log" = {
+            proxyPass = "http://unix:${statusSocket}:/failure-log";
             extraConfig = ''
               proxy_connect_timeout 3s;
               proxy_read_timeout 10s;
