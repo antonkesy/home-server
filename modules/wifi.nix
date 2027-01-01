@@ -12,7 +12,15 @@ in
   networking.wireless = {
     enable = true;
     secretsFile = secrets;
-    networks.${wifi.ssid}.pskRaw = "ext:psk";
+    networks.${wifi.ssid} = {
+      pskRaw = "ext:psk";
+      # look for a better access point while connected: every 5 minutes, every
+      # 30 seconds below -65 dBm. nixos's default is once an hour on a good
+      # signal, so a router restart can leave lab on a strong but slow 2.4 GHz
+      extraConfig = ''
+        bgscan="simple:30:-65:300"
+      '';
+    };
     # the regulatory domain; without it the 5 GHz channels are mostly off
     extraConfig = "country=${wifi.country}";
   };
