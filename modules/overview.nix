@@ -620,12 +620,23 @@ let
     }
   '';
 
+  # the browser tab's icon, for both pages: a house with a server in it
+  favicon = pkgs.writeText "favicon.svg" ''
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+      <rect width="32" height="32" rx="7" fill="#2a78d6"/>
+      <path d="M16 5 4.5 15H8v11h16V15h3.5Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M11 16.5h10M11 22h10" stroke="#2a78d6" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M20.5 16.5h.01M20.5 22h.01" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  '';
+
   page = pkgs.writeTextDir "index.html" ''
     <!doctype html>
     <html lang="en">
     <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>${settings.hostName}</title>
     <style>
       ${palette}
@@ -886,6 +897,7 @@ let
     <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Offsite · ${settings.hostName}</title>
     <style>
       ${palette}
@@ -960,6 +972,7 @@ let
   site = pkgs.runCommand "overview" { } ''
     mkdir -p $out/icons
     cp ${page}/index.html ${offsitePage}/offsite.html $out/
+    cp ${favicon} $out/favicon.svg
     ${lib.concatStrings (lib.mapAttrsToList (key: icon: "cp ${icon} $out/icons/${key}.svg\n") icons)}
   '';
 in
