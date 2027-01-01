@@ -43,6 +43,10 @@ let
       # upstream: "{episode_date_standardized} - {title}". the date is already
       # the episode number (sNN.eYYMMDDNN), which is what keeps the order
       episode_title = "{title}";
+      # upstream's 361, except for what is older than youtube's larger sizes:
+      # a channel's first years are 320x240, and the check would stop its show
+      # at each of them in turn
+      resolution_assert_height_gte = "{ %if( %lt( upload_year, 2008 ), 0, 361 ) }";
       # a script list, as upstream's default "{ [] }"
       resolution_assert_ignore_titles = "{ ${builtins.toJSON ycfg.lowResolutionTitles} }";
     };

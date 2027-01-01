@@ -89,8 +89,9 @@ session has expired, so export it again.
 A show that stops with "downloaded at a low resolution … you've probably
 been throttled" either hit throttling, which passes after a few hours, or a
 video that really is below 361p. The same title on every run means the
-latter: add it to `ytdlSub.lowResolutionTitles`. The check stays on for
-everything else.
+latter: add it to `ytdlSub.lowResolutionTitles`. Uploads from before 2008,
+when YouTube had nothing larger, are let through on their own; the check stays
+on for everything else.
 
 ## Skipping sponsors in Jellyfin
 
