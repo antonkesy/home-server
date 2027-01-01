@@ -4,9 +4,9 @@
 
 ```mermaid
 flowchart LR
-  router["TP-Link BE550<br>192.168.0.1<br>reserved .29"] -. "Wi-Fi" .- nic["wlan<br>wpa_supplicant"]
+  router["TP-Link BE550<br>192.0.2.1<br>reserved address"] -. "Wi-Fi" .- nic["wlan<br>wpa_supplicant"]
 
-  subgraph lab["lab - 192.168.0.29"]
+  subgraph lab["lab - 192.0.2.29"]
     nic
 
     subgraph nvme["nvme0n1 - 512 GB SSD"]
@@ -48,7 +48,7 @@ flowchart TD
     ts["tailscaled<br>:41641/udp, tailscale0 trusted"]
     ph["pi-hole in podman<br>:53 DNS, :4000 UI"]
     has["home-assistant :8123"]
-    ngx["nginx :80, :443<br>*.antonkesy.de<br>:8080 nextcloud"]
+    ngx["nginx :80, :443<br>*.home.example<br>:8080 nextcloud"]
     ncb["phpfpm-nextcloud<br>imaginary"]
     jfb["jellyfin :8096"]
     abs["audiobookshelf :13378"]
@@ -57,7 +57,7 @@ flowchart TD
     mgb["musicgrabber in podman<br>:38274"]
     mtb["metube in podman<br>:8086"]
     bob["bookorbit in podman<br>:3000"]
-    soj["soju :6697 ircs<br>irc.antonkesy.de"]
+    soj["soju :6697 ircs<br>irc.home.example"]
     ysb["yass :8085<br>scanner, no login"]
     mbb["microbin :8087<br>pastebin, no login"]
     fjb["forgejo :3030<br>git over sshd :22"]
@@ -125,7 +125,7 @@ flowchart TD
   tb["lab-backup.timer<br>Sun 05:30"] --> bak
 ```
 
-Every web UI has its own `https://<name>.antonkesy.de` behind nginx,
+Every web UI has its own `https://<name>.home.example` behind nginx,
 and each also still answers on its own port (dotted; Nextcloud's is nginx's
 own :8080). The array is the only thing that idles out, so
 the services on the left of it stay up and the disks on the right go to
@@ -135,10 +135,32 @@ nor `nix-gc`, `nix-optimise` and `fstrim`, which only ever touch the SSD.
 
 ## Site settings
 
-Site settings live in `settings.nix`: hostname, addresses, ports,
-storage directories, timezone, git identity. The modules only read them.
+Site settings live in `settings.nix`: hostname, ports, storage directories,
+timezone. The modules only read them.
+
+## Private settings
+
+The repo is public, so what is personal is not in it: the domain, email, LAN
+addresses, Wi-Fi name, IRC nick and the devices' ids in Home Assistant are in
+`private.nix`, which `settings.nix` reads, next to the machine's
+`hardware-configuration.nix`. Both are in `/var/lib/home-server` on lab, and
+in the weekly backup. The docs write `home.example` and `192.0.2.x` instead.
+
+They are kept out of the repo, not secret on lab: a build copies them into the
+Nix store, which every user there can read. Passwords do not belong in them.
+
+- **Change one**: edit `/var/lib/home-server/private.nix` on lab, then
+  `just switch`. There is no git history for it, only the weekly archives.
+- **On a workstation**, `just private-pull` copies both to
+  `~/.config/home-server`, for the recipes that run there.
+- **A new setting** also goes into `private.example/private.nix`, the template
+  with made-up values.
+
+The flake takes the directory as its input `private`, which is
+`private.example` unless overridden; the `just` recipes override it. CI
+evaluates the template. A bare `nixos-rebuild` would build it too, and is
+stopped before it switches.
 
 ## Formatting
 
-Formatting is checked in CI (`nix fmt`), `hardware-configuration.nix`
-included.
+Formatting is checked in CI (`nix fmt`).

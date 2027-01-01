@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  settings,
   ...
 }:
 
@@ -16,7 +17,9 @@ let
   # the dashboard's url path; home assistant wants a dash in it
   urlPath = "dashboard-home";
 
-  e = import ./home-assistant-entities.nix;
+  private = settings.homeAssistant;
+  inherit (private) vacuum;
+  e = import ./home-assistant-entities.nix private;
 
   # helpers for the cards used over and over
   heading = text: icon: badges: {
@@ -68,64 +71,7 @@ let
 
   # the devices on batteries someone has to change; the vacuum and the phone
   # charge themselves
-  batteries = [
-    {
-      entity = "sensor.radiator_thermostat_ii_m_battery_2";
-      name = "Radiator";
-    }
-    {
-      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_3";
-      name = "Bedroom sensor";
-    }
-    {
-      entity = "sensor.timmerflotte_temp_hmd_sensor_battery";
-      name = "Kitchen sensor";
-    }
-    {
-      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_2";
-      name = "Bathroom sensor";
-    }
-    {
-      entity = "sensor.timmerflotte_temp_hmd_sensor_battery_4";
-      name = "Entrance sensor";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery";
-      name = "Balcony door";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery_2";
-      name = "Kitchen window";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery_3";
-      name = "Front door";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery_5";
-      name = "Kitchen door";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery_6";
-      name = "Bathroom door";
-    }
-    {
-      entity = "sensor.myggbett_door_window_sensor_battery_4";
-      name = "Connecting door";
-    }
-    {
-      entity = "sensor.klippbok_water_leak_sensor_battery";
-      name = "Water leak sensor";
-    }
-    {
-      entity = "sensor.bilresa_dual_button_battery_2";
-      name = "Room switch";
-    }
-    {
-      entity = "sensor.bilresa_scroll_wheel_battery_2";
-      name = "Scroll wheel";
-    }
-  ];
+  inherit (private) batteries;
 
   # the ways out; the doors inside stand open most of the day, so they get no
   # badge and do not count in the greeting
@@ -320,17 +266,17 @@ let
       }
       {
         type = "entity";
-        entity = "sensor.stephan_vacuum_error";
-        name = "Stephan";
+        entity = "sensor.${vacuum.id}_vacuum_error";
+        name = vacuum.name;
         color = "red";
-        visibility = onlyUnless "none" "sensor.stephan_vacuum_error";
+        visibility = onlyUnless "none" "sensor.${vacuum.id}_vacuum_error";
       }
       {
         type = "entity";
-        entity = "binary_sensor.archer_be550_wan_status";
+        entity = "binary_sensor.${private.router}_wan_status";
         name = "Internet";
         color = "red";
-        visibility = onlyWhen "off" "binary_sensor.archer_be550_wan_status";
+        visibility = onlyWhen "off" "binary_sensor.${private.router}_wan_status";
       }
       {
         type = "entity";
@@ -401,10 +347,10 @@ let
         type = "grid";
         cards = [
           (heading "Network" "mdi:router-wireless" [
-            "binary_sensor.archer_be550_wan_status"
+            "binary_sensor.${private.router}_wan_status"
           ])
-          (tile "sensor.archer_be550_download_speed" "Download" { features = trend; })
-          (tile "sensor.archer_be550_upload_speed" "Upload" { features = trend; })
+          (tile "sensor.${private.router}_download_speed" "Download" { features = trend; })
+          (tile "sensor.${private.router}_upload_speed" "Upload" { features = trend; })
           (subheading "Pi-hole")
           # a tap turns blocking off until tapped again; the others turn it
           # off for a while, for a site that breaks with it on, and pi-hole
@@ -568,9 +514,9 @@ let
         type = "grid";
         cards = [
           (heading "Cleaning" "mdi:robot-vacuum" [
-            "sensor.stephan_battery"
+            "sensor.${vacuum.id}_battery"
           ])
-          (tile e.vacuum "Stephan" {
+          (tile e.vacuum vacuum.name {
             state_content = [
               "state"
               "fan_speed"
@@ -586,31 +532,31 @@ let
               }
             ];
           })
-          (tile "select.stephan_cleaning_mode" "Mode" {
+          (tile "select.${vacuum.id}_cleaning_mode" "Mode" {
             features = [ { type = "select-options"; } ];
           })
           # while a run is on
-          (tile "sensor.stephan_cleaning_progress" "Progress" {
-            visibility = onlyWhen "on" "binary_sensor.stephan_cleaning";
+          (tile "sensor.${vacuum.id}_cleaning_progress" "Progress" {
+            visibility = onlyWhen "on" "binary_sensor.${vacuum.id}_cleaning";
           })
-          (tile "sensor.stephan_current_room" "Room" {
-            visibility = onlyWhen "on" "binary_sensor.stephan_cleaning";
+          (tile "sensor.${vacuum.id}_current_room" "Room" {
+            visibility = onlyWhen "on" "binary_sensor.${vacuum.id}_cleaning";
           })
           # what needs a hand at the dock
-          (tile "binary_sensor.stephan_water_shortage" "Water low" {
-            visibility = onlyWhen "on" "binary_sensor.stephan_water_shortage";
+          (tile "binary_sensor.${vacuum.id}_water_shortage" "Water low" {
+            visibility = onlyWhen "on" "binary_sensor.${vacuum.id}_water_shortage";
           })
-          (tile "binary_sensor.stephan_dock_clean_water_box" "Clean water tank" {
-            visibility = onlyWhen "on" "binary_sensor.stephan_dock_clean_water_box";
+          (tile "binary_sensor.${vacuum.id}_dock_clean_water_box" "Clean water tank" {
+            visibility = onlyWhen "on" "binary_sensor.${vacuum.id}_dock_clean_water_box";
           })
-          (tile "binary_sensor.stephan_dock_dirty_water_box" "Dirty water tank" {
-            visibility = onlyWhen "on" "binary_sensor.stephan_dock_dirty_water_box";
+          (tile "binary_sensor.${vacuum.id}_dock_dirty_water_box" "Dirty water tank" {
+            visibility = onlyWhen "on" "binary_sensor.${vacuum.id}_dock_dirty_water_box";
           })
-          (tile "sensor.stephan_vacuum_error" "Error" {
-            visibility = onlyUnless "none" "sensor.stephan_vacuum_error";
+          (tile "sensor.${vacuum.id}_vacuum_error" "Error" {
+            visibility = onlyUnless "none" "sensor.${vacuum.id}_vacuum_error";
           })
-          (tile "sensor.stephan_dock_dock_error" "Dock error" {
-            visibility = onlyUnless "ok" "sensor.stephan_dock_dock_error";
+          (tile "sensor.${vacuum.id}_dock_dock_error" "Dock error" {
+            visibility = onlyUnless "ok" "sensor.${vacuum.id}_dock_dock_error";
           })
           {
             type = "picture-entity";
@@ -665,28 +611,28 @@ let
         ]
         ++ map (b: tile b.entity b.name { }) batteries
         ++ [
-          (tile "sensor.stephan_battery" "Stephan" { })
-          (tile "sensor.pixel_9a_battery_level" "Pixel 9a" { })
+          (tile "sensor.${vacuum.id}_battery" vacuum.name { })
+          (tile "sensor.${private.phone.id}_battery_level" private.phone.name { })
         ];
       }
       {
         type = "grid";
         cards = [
-          (heading "Stephan" "mdi:robot-vacuum" [ ])
-          (tile "sensor.stephan_main_brush_time_left" "Main brush" { })
-          (tile "sensor.stephan_side_brush_time_left" "Side brush" { })
-          (tile "sensor.stephan_filter_time_left" "Filter" { })
-          (tile "sensor.stephan_sensor_time_left" "Sensors" { })
-          (tile "sensor.stephan_dock_strainer_time_left" "Dock strainer" { })
+          (heading vacuum.name "mdi:robot-vacuum" [ ])
+          (tile "sensor.${vacuum.id}_main_brush_time_left" "Main brush" { })
+          (tile "sensor.${vacuum.id}_side_brush_time_left" "Side brush" { })
+          (tile "sensor.${vacuum.id}_filter_time_left" "Filter" { })
+          (tile "sensor.${vacuum.id}_sensor_time_left" "Sensors" { })
+          (tile "sensor.${vacuum.id}_dock_strainer_time_left" "Dock strainer" { })
           (subheading "Dock")
-          (tile "switch.stephan_dock_dust_emptying" "Dust emptying" { })
-          (tile "switch.stephan_dock_mop_washing" "Mop washing" { })
-          (tile "switch.stephan_dock_mop_drying" "Mop drying" { })
-          (tile "switch.stephan_do_not_disturb" "Do not disturb" { })
+          (tile "switch.${vacuum.id}_dock_dust_emptying" "Dust emptying" { })
+          (tile "switch.${vacuum.id}_dock_mop_washing" "Mop washing" { })
+          (tile "switch.${vacuum.id}_dock_mop_drying" "Mop drying" { })
+          (tile "switch.${vacuum.id}_do_not_disturb" "Do not disturb" { })
           (subheading "Last run")
-          (tile "sensor.stephan_last_clean_end" "Finished" { })
-          (tile "sensor.stephan_cleaning_area" "Area" { })
-          (tile "sensor.stephan_total_cleaning_count" "Runs" { })
+          (tile "sensor.${vacuum.id}_last_clean_end" "Finished" { })
+          (tile "sensor.${vacuum.id}_cleaning_area" "Area" { })
+          (tile "sensor.${vacuum.id}_total_cleaning_count" "Runs" { })
         ];
       }
       {
@@ -699,35 +645,7 @@ let
           {
             type = "entity-filter";
             card.type = "entities";
-            entities = [
-              "update.radiator_thermostat_ii_m_firmware_2"
-              "update.timmerflotte_temp_hmd_sensor_firmware"
-              "update.timmerflotte_temp_hmd_sensor_firmware_2"
-              "update.timmerflotte_temp_hmd_sensor_firmware_3"
-              "update.timmerflotte_temp_hmd_sensor_firmware_4"
-              "update.alpstuga_air_quality_monitor_firmware"
-              "update.myggbett_door_window_sensor_firmware"
-              "update.myggbett_door_window_sensor_firmware_2"
-              "update.myggbett_door_window_sensor_firmware_3"
-              "update.myggbett_door_window_sensor_firmware_4"
-              "update.myggbett_door_window_sensor_firmware_5"
-              "update.myggbett_door_window_sensor_firmware_6"
-              "update.klippbok_water_leak_sensor_firmware"
-              "update.bilresa_dual_button_firmware_2"
-              "update.bilresa_scroll_wheel_firmware_2"
-              "update.grillplats_plug_firmware"
-              "update.grillplats_plug_firmware_2"
-              "update.grillplats_plug_firmware_3"
-              "update.grillplats_plug_firmware_4"
-              "update.grillplats_plug_firmware_5"
-              "update.grillplats_plug_firmware_6"
-              "update.grillplats_plug_firmware_7"
-              "update.grillplats_plug_firmware_8"
-              "update.grillplats_plug_firmware_9"
-              "update.grillplats_plug_firmware_10"
-              "update.h60a1_firmware"
-              "update.kajplats_e27_cws_globe_1055lm_firmware"
-            ];
+            entities = private.updates;
             state_filter = [ "on" ];
             show_empty = true;
           }

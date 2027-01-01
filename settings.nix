@@ -1,4 +1,9 @@
-# every site-specific value; modules take it as `settings`
+# every site-specific value; modules take it as `settings`. what is personal
+# (names, addresses, ids) is not in the repo but in `private`, which is
+# /var/lib/home-server/private.nix on lab; private.example/private.nix is its
+# template
+{ private }:
+
 let
   storageRoot = "/mnt/storage";
 in
@@ -9,12 +14,9 @@ in
   user = "ak";
   group = "lab";
   # the login for the services that want an email (immich, bookorbit)
-  adminEmail = "anton@kesy.de";
+  inherit (private) adminEmail;
 
-  git = {
-    name = "Anton Kesy";
-    email = "anton@kesy.de";
-  };
+  inherit (private) git;
 
   timeZone = "Europe/Berlin";
   locale = "en_US.UTF-8";
@@ -23,9 +25,7 @@ in
 
   lan = {
     # address reservation on the TP-Link BE550, held by the wi-fi card's MAC
-    address = "192.168.0.29";
-    subnet = "192.168.0.0/24";
-    router = "192.168.0.1";
+    inherit (private.lan) address subnet router;
     # the router hands out no domain; home.arpa is the one reserved for home
     # networks (RFC 8375), so it never shadows a public name
     domain = "home.arpa";
@@ -34,7 +34,7 @@ in
   # modules/wifi.nix: lab's link to the LAN. the passphrase is not here but
   # in /var/lib/wifi/secrets, from `just wifi-psk`
   wifi = {
-    ssid = "/dev/wifi";
+    ssid = private.wifiSsid;
     # regulatory domain, ISO 3166 code
     country = "DE";
   };
@@ -43,7 +43,7 @@ in
   # wildcard certificate from let's encrypt over hostinger's dns api. the names
   # only resolve on the LAN, through pi-hole; the domain's public records are
   # left alone
-  domain = "antonkesy.de";
+  inherit (private) domain;
   # keyed like `ports`; nextcloud and gamja (the irc web client,
   # modules/soju.nix) are served by nginx itself, and overview is the start
   # page linking all the others (modules/overview.nix)
@@ -293,7 +293,7 @@ in
       {
         name = "libera";
         addr = "ircs://irc.libera.chat:6697";
-        nick = "antonkesy";
+        nick = private.ircNick;
         # joined by soju, so every client, gamja included, is in them
         channels = [
           "#handbrake"
@@ -308,7 +308,7 @@ in
   # says which firmware it has, and at which baud rate
   thread = {
     # by serial number: the zigbee dongle has the same usb id
-    radio = "/dev/serial/by-id/usb-SONOFF_SONOFF_Dongle_Plus_MG24_0a3bd734ecf8ef11919a6e135c2a50c9-if00-port0";
+    radio = private.threadRadio;
     # what the firmware was built for, as its file name says: sonoff's
     # openthread rcp 2.7.2.0 (nerivec's silabs-firmware-builder), at
     # 460800 with software flow control, so no rts/cts
@@ -399,6 +399,9 @@ in
     # borg prune: what each disk keeps besides its newest backup
     keep.monthly = 6;
   };
+
+  # the devices' ids (modules/home-assistant-entities.nix)
+  inherit (private) homeAssistant;
 
   # pi-hole domain lists, applied on every boot (modules/pihole.nix);
   # an entry removed here stays until deleted in the web UI

@@ -2,9 +2,9 @@
 
 ## The bouncer
 
-`modules/soju.nix`: soju keeps `antonkesy` on Libera.Chat
+`modules/soju.nix`: soju keeps `mynick` on Libera.Chat
 connected and holds the history while no client is attached. A client
-connects to `irc.antonkesy.de:6697` over TLS as `ak` with the password from
+connects to `irc.home.example:6697` over TLS as `ak` with the password from
 `just passwords`, and sees one server per network. To log in to NickServ,
 register the nick once through the bouncer (`/msg NickServ REGISTER ...`),
 then `just libera-pw` (also asked by `just install` until one is stored;
@@ -14,33 +14,33 @@ networks: `/msg BouncerServ network create -addr <host>`, or
 
 ## Connecting a client
 
-soju is the bouncer: it stays on Libera.Chat as `antonkesy` around the clock
+soju is the bouncer: it stays on Libera.Chat as `mynick` around the clock
 and keeps the history, and a client connects to soju, not to Libera. The
-name `irc.antonkesy.de` resolves through Pi-hole only, so the phone or laptop
-has to be on the LAN, or on the tailnet with lab as its DNS ([network](network.md#tailscale)). The certificate is the `*.antonkesy.de` wildcard, so a client
+name `irc.home.example` resolves through Pi-hole only, so the phone or laptop
+has to be on the LAN, or on the tailnet with lab as its DNS ([network](network.md#tailscale)). The certificate is the `*.home.example` wildcard, so a client
 rejects it until `just acme-token` has run.
 
 | Setting  | Value                                     |
 | -------- | ----------------------------------------- |
-| Server   | `irc.antonkesy.de`                        |
+| Server   | `irc.home.example`                        |
 | Port     | `6697`, TLS on                            |
 | Username | `ak`                                      |
 | Password | the soju line of `just passwords` on lab  |
-| Nickname | anything; soju shows Libera's `antonkesy` |
+| Nickname | anything; soju shows Libera's `mynick`    |
 
-- **gamja** (any browser): [https://chat.antonkesy.de](https://chat.antonkesy.de),
+- **gamja** (any browser): [https://chat.home.example](https://chat.home.example),
   served by lab itself; log in as `ak` with the password. Nothing to
   install, and it is the same session as every other client.
-- **Goguma** (Android): server `irc.antonkesy.de`, nickname `ak`, the
+- **Goguma** (Android): server `irc.home.example`, nickname `ak`, the
   password. It lists Libera as its own network.
 - **Halloy** (desktop), in its `config.toml`:
 
   ```toml
   [servers.lab]
-  server = "irc.antonkesy.de"
+  server = "irc.home.example"
   port = 6697
   use_tls = true
-  nickname = "antonkesy"
+  nickname = "mynick"
 
   [servers.lab.sasl.plain]
   username = "ak"

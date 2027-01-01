@@ -1,7 +1,7 @@
 # Troubleshooting
 
 - **`ssh lab`: connection refused.** `lab` resolves to loopback. Check
-  `dig +short lab @192.168.0.29`; `127.0.0.2` means Pi-hole serves a stale
+  `dig +short lab @192.0.2.29`; `127.0.0.2` means Pi-hole serves a stale
   `/etc/hosts`: `sudo systemctl restart podman-pihole`.
 - **No network after a switch to Wi-Fi.** `just logs wpa_supplicant`:
   `Waiting for wireless interfaces` means no card or no firmware;

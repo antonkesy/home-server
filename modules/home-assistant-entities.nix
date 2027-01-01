@@ -5,8 +5,16 @@
 # the entity ids are the ones the integrations gave the devices when they
 # were paired. a device paired again gets a new id, with a _2 suffix, and what
 # uses it then finds "entity not available" until the id here is updated
+#
+# the ids themselves are private: homeAssistant in private.nix
+# (private.example/private.nix has the list)
+private:
+
+let
+  inherit (private) ids;
+in
 rec {
-  person = "person.anton_kesy";
+  person = ids.person;
   # set by hand on the dashboard, away whatever the phone says; it stays on
   # until turned off again (home-assistant-automations.nix)
   away = "input_boolean.away";
@@ -14,24 +22,24 @@ rec {
 
   # living room and bedroom are one room, a wardrobe between them; one
   # radiator heats both, and the bedroom's sensor reads the air of both
-  ceilingLamp = "light.h60a1";
-  globeLight = "light.kajplats_e27_cws_globe_1055lm";
+  ceilingLamp = ids.ceilingLamp;
+  globeLight = ids.globeLight;
   # the work desk's plug feeds the whole desk, the home lab's plug among it:
   # its power is the pc and the home lab together (the pc alone is worked out
   # in home-assistant-sensors.nix). no switch of either plug is on the
   # dashboard: switched off, the work desk's takes the home lab with it
-  deskPower = "sensor.grillplats_plug_power";
-  homeLabPower = "sensor.grillplats_plug_power_3";
-  homeLabEnergy = "sensor.grillplats_plug_energy_3";
-  balconyDoor = "binary_sensor.myggbett_door_window_sensor_door";
+  deskPower = ids.deskPower;
+  homeLabPower = ids.homeLabPower;
+  homeLabEnergy = ids.homeLabEnergy;
+  balconyDoor = ids.balconyDoor;
   # the door between the bedroom and the hall
-  connectingDoor = "binary_sensor.myggbett_door_window_sensor_door_4";
+  connectingDoor = ids.connectingDoor;
   # ikea's alpstuga by the bed: co2, pm2.5 and its own verdict on the air,
-  # with a temperature and humidity of its own besides the timmerflotte's
-  airQuality = "sensor.alpstuga_air_quality_monitor_air_quality";
-  co2 = "sensor.alpstuga_air_quality_monitor_carbon_dioxide";
-  pm25 = "sensor.alpstuga_air_quality_monitor_pm2_5";
-  radiator = "climate.radiator_thermostat_ii_m_2";
+  # with a temperature and humidity of its own besides the room sensor's
+  airQuality = ids.airQuality;
+  co2 = ids.co2;
+  pm25 = ids.pm25;
+  radiator = ids.radiator;
   # helpers declared in home-assistant-automations.nix. on while the radiator
   # is off for the open balcony door
   radiatorPaused = "input_boolean.radiator_off_balcony_door";
@@ -44,9 +52,9 @@ rec {
   nightAt = "input_datetime.heating_night";
   morningAt = "input_datetime.heating_morning";
   # measured at the valve, so warmer than the room while it heats
-  radiatorTemp = "sensor.radiator_thermostat_ii_m_temperature_2";
-  bedroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_3";
-  bedroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_3";
+  radiatorTemp = ids.radiatorTemp;
+  bedroomTemp = ids.bedroomTemp;
+  bedroomHumidity = ids.bedroomHumidity;
   # the scroll wheel by the bed, one entry per setting (the dots on its
   # front). each setting is three buttons to matter: turned one way, the
   # other way, and pressed. a press comes as an event, multi_press_<n> with n
@@ -55,53 +63,42 @@ rec {
   # to 1 as the turn starts and again every half second while it lasts. the
   # turn's own event, the steps counted once it stops, comes late and is
   # dropped above 8 steps. paired a second time, hence the _2
-  bedWheel =
-    map
-      (first: {
-        clockwise = "sensor.bilresa_scroll_wheel_current_switch_position_${toString first}_2";
-        counterclockwise = "sensor.bilresa_scroll_wheel_current_switch_position_${toString (first + 1)}_2";
-        press = "event.bilresa_scroll_wheel_button_${toString (first + 2)}_2";
-      })
-      [
-        1
-        4
-        7
-      ];
+  bedWheel = ids.bedWheel;
 
-  kitchenWindow = "binary_sensor.myggbett_door_window_sensor_door_2";
+  kitchenWindow = ids.kitchenWindow;
   # the door sensors' ids do not follow the order they were paired in; the
   # device names in home assistant say which is which
-  kitchenDoor = "binary_sensor.myggbett_door_window_sensor";
-  kettlePower = "sensor.grillplats_plug_power_6";
-  kettleEnergy = "sensor.grillplats_plug_energy_6";
-  riceCookerPower = "sensor.grillplats_plug_power_5";
-  riceCookerEnergy = "sensor.grillplats_plug_energy_5";
-  popcornPower = "sensor.grillplats_plug_power_7";
-  popcornEnergy = "sensor.grillplats_plug_energy_7";
-  crockPotPower = "sensor.grillplats_plug_power_10";
-  crockPotEnergy = "sensor.grillplats_plug_energy_10";
-  waterFilterPower = "sensor.grillplats_plug_power_9";
-  waterFilterEnergy = "sensor.grillplats_plug_energy_9";
-  kitchenTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature";
-  kitchenHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity";
+  kitchenDoor = ids.kitchenDoor;
+  kettlePower = ids.kettlePower;
+  kettleEnergy = ids.kettleEnergy;
+  riceCookerPower = ids.riceCookerPower;
+  riceCookerEnergy = ids.riceCookerEnergy;
+  popcornPower = ids.popcornPower;
+  popcornEnergy = ids.popcornEnergy;
+  crockPotPower = ids.crockPotPower;
+  crockPotEnergy = ids.crockPotEnergy;
+  waterFilterPower = ids.waterFilterPower;
+  waterFilterEnergy = ids.waterFilterEnergy;
+  kitchenTemp = ids.kitchenTemp;
+  kitchenHumidity = ids.kitchenHumidity;
 
   # the washing machine's plug is left on; its power says whether it runs.
   # it is plugged into the bathroom's own plug, which feeds the whole
   # bathroom, the charger among it: the charger alone is worked out in
   # home-assistant-sensors.nix. no switch of either plug is on the dashboard:
   # a tap would cut a wash
-  washingMachinePower = "sensor.grillplats_plug_power_2";
-  washingMachineEnergy = "sensor.grillplats_plug_energy_2";
-  bathroomAllPower = "sensor.grillplats_plug_power_8";
-  bathroomTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_2";
-  bathroomHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_2";
-  bathroomDoor = "binary_sensor.myggbett_door_window_sensor_2";
+  washingMachinePower = ids.washingMachinePower;
+  washingMachineEnergy = ids.washingMachineEnergy;
+  bathroomAllPower = ids.bathroomAllPower;
+  bathroomTemp = ids.bathroomTemp;
+  bathroomHumidity = ids.bathroomHumidity;
+  bathroomDoor = ids.bathroomDoor;
   # under the sink
-  waterLeak = "binary_sensor.klippbok_water_leak_sensor_water_leak";
+  waterLeak = ids.waterLeak;
 
-  frontDoor = "binary_sensor.myggbett_door_window_sensor_door_3";
-  entranceTemp = "sensor.timmerflotte_temp_hmd_sensor_temperature_4";
-  entranceHumidity = "sensor.timmerflotte_temp_hmd_sensor_humidity_4";
+  frontDoor = ids.frontDoor;
+  entranceTemp = ids.entranceTemp;
+  entranceHumidity = ids.entranceHumidity;
 
   # worked out from others (home-assistant-sensors.nix); their ids come from
   # the names there. the dew point from each room's temperature and humidity
@@ -126,11 +123,11 @@ rec {
   # entry's title, Pi-hole. on while it blocks
   pihole = "switch.pi_hole";
 
-  vacuum = "vacuum.stephan";
+  vacuum = "vacuum.${private.vacuum.id}";
   # the dock's plug, in the bedroom
-  vacuumDockPower = "sensor.grillplats_plug_power_4";
-  vacuumDockEnergy = "sensor.grillplats_plug_energy_4";
-  vacuumMap = "image.stephan_1225";
+  vacuumDockPower = ids.vacuumDockPower;
+  vacuumDockEnergy = ids.vacuumDockEnergy;
+  vacuumMap = ids.vacuumMap;
 
   # what draws power, each once, for the dashboard's power tiles and per-day
   # bars and the energy panel's devices: the work desk's and the bathroom's
@@ -202,7 +199,7 @@ rec {
       power = vacuumDockPower;
       inWall = true;
       energy = vacuumDockEnergy;
-      name = "Stephan's Dock";
+      name = "${private.vacuum.name}'s Dock";
       icon = "mdi:robot-vacuum";
     }
   ];

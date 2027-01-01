@@ -2,25 +2,25 @@
 
 | Service           | URL                                                                | Port                                           | Credentials                                                 | Clients                                                                                                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home Assistant    | [https://home.antonkesy.de](https://home.antonkesy.de)             | [http://lab:8123](http://lab:8123)             | set up on first visit                                       | [Home Assistant Companion](https://play.google.com/store/apps/details?id=io.homeassistant.companion.android) (Android); web on desktop                                                                                                                |
-| Jellyfin          | [https://jellyfin.antonkesy.de](https://jellyfin.antonkesy.de)     | [http://lab:8096](http://lab:8096)             | set up on first visit                                       | [Jellyfin](https://play.google.com/store/apps/details?id=org.jellyfin.mobile) or [Findroid](https://github.com/jarnedemeulemeester/findroid) (Android); [Jellyfin Media Player](https://github.com/jellyfin/jellyfin-media-player/releases) (desktop) |
-| Audiobookshelf    | [https://audiobooks.antonkesy.de](https://audiobooks.antonkesy.de) | [http://lab:13378](http://lab:13378)           | set up on first visit                                       | [Audiobookshelf](https://play.google.com/store/apps/details?id=com.audiobookshelf.app) (Android); web on desktop                                                                                                                                      |
-| Nextcloud         | [https://cloud.antonkesy.de](https://cloud.antonkesy.de)           | [http://lab:8080](http://lab:8080)             | `/var/lib/nextcloud/admin-pass` (user `root`)               | [Nextcloud Files](https://play.google.com/store/apps/details?id=com.nextcloud.client) (Android); [Nextcloud Desktop](https://nextcloud.com/install/) (sync client)                                                                                    |
-| Paperless-ngx     | [https://paperless.antonkesy.de](https://paperless.antonkesy.de)   | [http://lab:28981](http://lab:28981)           | `/var/lib/paperless/admin-pass` (user `admin`)              | [Paperless Mobile](https://github.com/astubenbord/paperless-mobile) (Android); web on desktop                                                                                                                                                         |
-| Immich            | [https://photos.antonkesy.de](https://photos.antonkesy.de)         | [http://lab:2283](http://lab:2283)             | `/var/lib/immich/admin-pass` (user `adminEmail`)            | [Immich](https://play.google.com/store/apps/details?id=app.alextran.immich) (Android, backs up the camera roll); web on desktop                                                                                                                       |
-| MusicGrabber      | [https://music.antonkesy.de](https://music.antonkesy.de)           | [http://lab:38274](http://lab:38274)           | none                                                        | web only                                                                                                                                                                                                                                              |
-| MeTube            | [https://youtube.antonkesy.de](https://youtube.antonkesy.de)       | [http://lab:8086](http://lab:8086)             | none                                                        | web only                                                                                                                                                                                                                                              |
-| BookOrbit         | [https://books.antonkesy.de](https://books.antonkesy.de)           | [http://lab:3000](http://lab:3000)             | `/var/lib/bookorbit/admin-pass` (user `adminEmail`)         | web; a Kobo syncs against `APP_URL`                                                                                                                                                                                                                   |
-| Forgejo           | [https://git.antonkesy.de](https://git.antonkesy.de)               | [http://lab:3030](http://lab:3030)             | `/var/lib/forgejo/admin-pass` (user `ak`)                   | web; git over SSH as `forgejo@git.antonkesy.de` or HTTPS                                                                                                                                                                                              |
-| Uptime Kuma       | [https://uptime.antonkesy.de](https://uptime.antonkesy.de)         | [http://lab:3001](http://lab:3001)             | `/var/lib/private/uptime-kuma/admin-pass` (user `ak`)       | web; alerts go wherever a notification is set up                                                                                                                                                                                                      |
-| Speedtest Tracker | [https://speed.antonkesy.de](https://speed.antonkesy.de)           | [http://lab:8765](http://lab:8765)             | `/var/lib/speedtest-tracker/admin-pass` (user `adminEmail`) | web only                                                                                                                                                                                                                                              |
-| YASS              | [https://scan.antonkesy.de](https://scan.antonkesy.de)             | [http://lab:8085](http://lab:8085)             | none                                                        | web, installable as an app from the browser                                                                                                                                                                                                           |
-| MicroBin          | [https://paste.antonkesy.de](https://paste.antonkesy.de)           | [http://lab:8087](http://lab:8087)             | none; `/admin` is `admin`, `just passwords`                 | web, `curl`                                                                                                                                                                                                                                           |
-| soju              | `ircs://irc.antonkesy.de:6697`                                     | ---------------------------------------------- | `/var/lib/soju/admin-pass` (user `ak`)                      | [gamja](https://chat.antonkesy.de) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
+| Home Assistant    | [https://home.home.example](https://home.home.example)             | [http://lab:8123](http://lab:8123)             | set up on first visit                                       | [Home Assistant Companion](https://play.google.com/store/apps/details?id=io.homeassistant.companion.android) (Android); web on desktop                                                                                                                |
+| Jellyfin          | [https://jellyfin.home.example](https://jellyfin.home.example)     | [http://lab:8096](http://lab:8096)             | set up on first visit                                       | [Jellyfin](https://play.google.com/store/apps/details?id=org.jellyfin.mobile) or [Findroid](https://github.com/jarnedemeulemeester/findroid) (Android); [Jellyfin Media Player](https://github.com/jellyfin/jellyfin-media-player/releases) (desktop) |
+| Audiobookshelf    | [https://audiobooks.home.example](https://audiobooks.home.example) | [http://lab:13378](http://lab:13378)           | set up on first visit                                       | [Audiobookshelf](https://play.google.com/store/apps/details?id=com.audiobookshelf.app) (Android); web on desktop                                                                                                                                      |
+| Nextcloud         | [https://cloud.home.example](https://cloud.home.example)           | [http://lab:8080](http://lab:8080)             | `/var/lib/nextcloud/admin-pass` (user `root`)               | [Nextcloud Files](https://play.google.com/store/apps/details?id=com.nextcloud.client) (Android); [Nextcloud Desktop](https://nextcloud.com/install/) (sync client)                                                                                    |
+| Paperless-ngx     | [https://paperless.home.example](https://paperless.home.example)   | [http://lab:28981](http://lab:28981)           | `/var/lib/paperless/admin-pass` (user `admin`)              | [Paperless Mobile](https://github.com/astubenbord/paperless-mobile) (Android); web on desktop                                                                                                                                                         |
+| Immich            | [https://photos.home.example](https://photos.home.example)         | [http://lab:2283](http://lab:2283)             | `/var/lib/immich/admin-pass` (user `adminEmail`)            | [Immich](https://play.google.com/store/apps/details?id=app.alextran.immich) (Android, backs up the camera roll); web on desktop                                                                                                                       |
+| MusicGrabber      | [https://music.home.example](https://music.home.example)           | [http://lab:38274](http://lab:38274)           | none                                                        | web only                                                                                                                                                                                                                                              |
+| MeTube            | [https://youtube.home.example](https://youtube.home.example)       | [http://lab:8086](http://lab:8086)             | none                                                        | web only                                                                                                                                                                                                                                              |
+| BookOrbit         | [https://books.home.example](https://books.home.example)           | [http://lab:3000](http://lab:3000)             | `/var/lib/bookorbit/admin-pass` (user `adminEmail`)         | web; a Kobo syncs against `APP_URL`                                                                                                                                                                                                                   |
+| Forgejo           | [https://git.home.example](https://git.home.example)               | [http://lab:3030](http://lab:3030)             | `/var/lib/forgejo/admin-pass` (user `ak`)                   | web; git over SSH as `forgejo@git.home.example` or HTTPS                                                                                                                                                                                              |
+| Uptime Kuma       | [https://uptime.home.example](https://uptime.home.example)         | [http://lab:3001](http://lab:3001)             | `/var/lib/private/uptime-kuma/admin-pass` (user `ak`)       | web; alerts go wherever a notification is set up                                                                                                                                                                                                      |
+| Speedtest Tracker | [https://speed.home.example](https://speed.home.example)           | [http://lab:8765](http://lab:8765)             | `/var/lib/speedtest-tracker/admin-pass` (user `adminEmail`) | web only                                                                                                                                                                                                                                              |
+| YASS              | [https://scan.home.example](https://scan.home.example)             | [http://lab:8085](http://lab:8085)             | none                                                        | web, installable as an app from the browser                                                                                                                                                                                                           |
+| MicroBin          | [https://paste.home.example](https://paste.home.example)           | [http://lab:8087](http://lab:8087)             | none; `/admin` is `admin`, `just passwords`                 | web, `curl`                                                                                                                                                                                                                                           |
+| soju              | `ircs://irc.home.example:6697`                                     | ---------------------------------------------- | `/var/lib/soju/admin-pass` (user `ak`)                      | [gamja](https://chat.home.example) (browser); [Goguma](https://play.google.com/store/apps/details?id=fr.emersion.goguma) (Android); [Halloy](https://halloy.chat) or any IRC client (desktop)                                                         |
 | Tailscale         | ------------------------------------------------------------------ | ---------------------------------------------- | `just tailscale-up` once, logs in via browser               | [Tailscale](https://play.google.com/store/apps/details?id=com.tailscale.ipn) (Android); [desktop clients](https://tailscale.com/download)                                                                                                             |
-| Pi-hole           | [https://pihole.antonkesy.de](https://pihole.antonkesy.de)         | [http://lab:4000/admin](http://lab:4000/admin) | `/var/lib/pihole/pihole.env`                                | web only                                                                                                                                                                                                                                              |
+| Pi-hole           | [https://pihole.home.example](https://pihole.home.example)         | [http://lab:4000/admin](http://lab:4000/admin) | `/var/lib/pihole/pihole.env`                                | web only                                                                                                                                                                                                                                              |
 
-[https://lab.antonkesy.de](https://lab.antonkesy.de) is a start page linking
+[https://lab.home.example](https://lab.home.example) is a start page linking
 all of them, by name and by port, with a dot for whether each one answers;
 each card has the service's logo from [selfh.st/icons](https://selfh.st/icons/),
 pinned to a commit and fetched by hash at build time, or a plain glyph where
@@ -46,7 +46,7 @@ The names resolve on the LAN
 only, through Pi-hole ([network](network.md#reverse-proxy)). The ports keep working
 alongside them (`settings.nix`), for a client that does not use Pi-hole.
 
-`just passwords` prints them; `adminEmail` is the login from `settings.nix`.
+`just passwords` prints them; `adminEmail` is the login from `private.nix`.
 Nextcloud, Immich, BookOrbit and Forgejo read their file at first setup only;
 rotate with `just set-nextcloud-pw`, `just set-immich-pw`,
 `just set-forgejo-pw`, and Pi-hole with `just set-pihole-pw`.
@@ -168,7 +168,7 @@ or the tailnet can scan, see and delete scans.
 ## MicroBin
 
 MicroBin (`modules/microbin.nix`) at
-[https://paste.antonkesy.de](https://paste.antonkesy.de) passes text and
+[https://paste.home.example](https://paste.home.example) passes text and
 files between machines: paste or drop it in, then open it on the other one
 from _List_, by its link or by the QR code. A paste stays until it is
 deleted, unless an expiry is picked (`microbin.defaultExpiry`); a file can be
@@ -180,13 +180,13 @@ weekly archive. From a terminal, with nothing to install:
 paste-lab() {
   local field='content=<-'
   [ $# -eq 0 ] || field="file=@$1"
-  curl -sS -F "$field" -o /dev/null -w '%{redirect_url}\n' https://paste.antonkesy.de/upload
+  curl -sS -F "$field" -o /dev/null -w '%{redirect_url}\n' https://paste.home.example/upload
 }
 
 dmesg | paste-lab
 paste-lab notes.pdf
 # the text alone: /raw/ in place of /upload/ in the link; a file: /file/
-curl -s https://paste.antonkesy.de/raw/cat-sloth
+curl -s https://paste.home.example/raw/cat-sloth
 ```
 
 There is no login: anyone on the LAN or the tailnet can read, change and
@@ -230,19 +230,19 @@ token and the JWT secret are generated into
 upload staging area live on the SSD in `/var/lib/bookorbit/data`. The
 image tag is pinned in `settings.nix` (`bookOrbit.image`); the container
 runs read-only with the capabilities upstream's compose grants and nothing
-more. `APP_URL` is `https://books.antonkesy.de`, which is what a Kobo gets
+more. `APP_URL` is `https://books.home.example`, which is what a Kobo gets
 told to sync against.
 
 ## Forgejo
 
 Forgejo (`modules/forgejo.nix`) is the git forge at
-[https://git.antonkesy.de](https://git.antonkesy.de): repositories, issues,
+[https://git.home.example](https://git.home.example): repositories, issues,
 pull requests, mirrors and Actions. Sign-up is off; `forgejo-setup` creates
 the admin `ak` (password in `just passwords`) on every boot, a no-op once it
 exists, and other accounts are made by the admin in Site Administration.
 
 - **Git over SSH** goes through lab's own sshd on port 22, as the user
-  `forgejo`: `git clone forgejo@git.antonkesy.de:ak/<repo>.git`. Add the
+  `forgejo`: `git clone forgejo@git.home.example:ak/<repo>.git`. Add the
   key under Settings > SSH / GPG Keys; Forgejo writes it into
   `/var/lib/forgejo/.ssh/authorized_keys` itself. HTTPS works too, with an
   access token as the password.
@@ -264,7 +264,7 @@ exists, and other accounts are made by the admin in Site Administration.
   `docker` (plain Node). `forgejo-setup` registers the runner once over the
   API and keeps its uuid and token in `/var/lib/forgejo/runner`. Enable
   Actions per repository under Settings > Units. A job container gets
-  `git.antonkesy.de` pointed at lab, since it does not ask Pi-hole, but not
+  `git.home.example` pointed at lab, since it does not ask Pi-hole, but not
   the podman socket. The runner itself talks to podman as root, so a
   workflow is as trusted as anything else run on lab: only repositories of
   accounts made here run on it.
@@ -274,10 +274,10 @@ exists, and other accounts are made by the admin in Site Administration.
 ## Uptime Kuma
 
 Uptime Kuma (`modules/uptime-kuma.nix`) at
-[https://uptime.antonkesy.de](https://uptime.antonkesy.de) keeps the history
+[https://uptime.home.example](https://uptime.home.example) keeps the history
 of every dot on the start page and alerts when one goes red. It has one
 monitor per start page card, each asking that card's
-`https://lab.antonkesy.de/up/<key>` every minute, so a service is up for Uptime Kuma
+`https://lab.home.example/up/<key>` every minute, so a service is up for Uptime Kuma
 exactly when its dot is green, and the cards with no web page of their own -
 the mirror, the backup, the certificate, Zigbee, Thread, Bluetooth,
 Tailscale - are watched too. A service is down after two misses in a row, so
@@ -297,9 +297,9 @@ in the UI is reset. A monitor added by hand in the UI is left alone; one
 with the same name as a card is taken over.
 
 It also keeps the status page `lab`, at
-[https://uptime.antonkesy.de/status/lab](https://uptime.antonkesy.de/status/lab),
+[https://uptime.home.example/status/lab](https://uptime.home.example/status/lab),
 which the start page reads for its uptime panel (through
-`https://lab.antonkesy.de/uptime/page` and `/uptime/beats`): the cards'
+`https://lab.home.example/uptime/page` and `/uptime/beats`): the cards'
 monitors under _Services_, the internet's under _Internet_, and one added by
 hand under _Other_. Its groups are set again on every run, so they are
 changed in `modules/uptime-kuma.nix`; its look (title, description, theme)
@@ -313,7 +313,7 @@ existing monitors** ticked. Every monitor made after that gets it too.
 ## Speedtest Tracker
 
 Speedtest Tracker (`modules/speedtest-tracker.nix`, in podman) at
-[https://speed.antonkesy.de](https://speed.antonkesy.de) runs an Ookla speed
+[https://speed.home.example](https://speed.home.example) runs an Ookla speed
 test on `speedtestTracker.schedule` (every two hours) and keeps every
 result - download, upload, ping, jitter, packet loss - with charts. lab is
 on Wi-Fi, so a result is the line and lab's Wi-Fi together, and a test fills

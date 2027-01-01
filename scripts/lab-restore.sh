@@ -47,8 +47,10 @@ rm -f /var/lib/paperless/db.sqlite3-{wal,shm,journal} \
   /var/lib/hass/zigbee.db-{wal,shm,journal} \
   /var/lib/private/uptime-kuma/kuma.db-{wal,shm,journal}
 
+# var/lib/home-server stays as it is: the system was built from it, with this
+# machine's hardware-configuration.nix (`just private-restore` takes it out)
 # anchored: zigbee.db is the top-level snapshot, not a file under /var/lib/hass
-tar --zstd -xf "$archive" -C / --anchored --exclude=manifest --exclude='*.pgdump' --exclude=zigbee.db --exclude=uptime-kuma.db
+tar --zstd -xf "$archive" -C / --anchored --exclude=manifest --exclude='*.pgdump' --exclude=zigbee.db --exclude=uptime-kuma.db --exclude=var/lib/home-server
 [ ! -f "$stage/zigbee.db" ] || cp "$stage/zigbee.db" /var/lib/hass/zigbee.db
 # a DynamicUser's uid is whatever the state directory is owned by
 if [ -f "$stage/uptime-kuma.db" ]; then

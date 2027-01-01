@@ -7,6 +7,7 @@ Nextcloud external storage like every other directory on the array, so an
 archive - and with it the service passwords and the SSH host keys - is one
 Nextcloud login away. Inside:
 
+- the private settings, `/var/lib/home-server`
 - the generated passwords, the SSH host keys
 - Nextcloud: `config.php`, installed apps, app data, a Postgres dump
 - Immich: a Postgres dump (albums, people, the library index), avatars
@@ -59,7 +60,7 @@ newest and one a month for six months.
 
 A backup: put the disk into the reader on lab, then press _Back up
 offsite-a now_ on the start page's Offsite card's page
-([lab.antonkesy.de/offsite.html](https://lab.antonkesy.de/offsite.html)),
+([lab.home.example/offsite.html](https://lab.home.example/offsite.html)),
 or on lab
 
 ```bash
@@ -109,3 +110,9 @@ path. It stops the services, extracts over `/var/lib`, recreates the
 Nextcloud database, restarts `sshd` with the old host keys and re-runs
 `nextcloud-setup`. Restore onto the same or a newer nixpkgs than the archive
 (`manifest` inside says which).
+
+The private settings are not put back by it, since the system has to be built
+from them first: `just private-restore <archive>` takes `private.nix` out of
+an archive, and `just migrate <archive>` starts with that. An archive from
+before they were in it has none; write `private.nix` from the template then
+([private settings](architecture.md#private-settings)).

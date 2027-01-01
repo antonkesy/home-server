@@ -20,7 +20,7 @@ things do rather than by room, built only from cards Home Assistant ships:
   humidity (`modules/home-assistant-sensors.nix`); the doors and windows and
   the water leak sensor under the bathroom sink; the power of everything on a
   plug and of all of them together, their energy and its cost today, this
-  month and this year, and the energy per day; Stephan the vacuum with its
+  month and this year, and the energy per day; the vacuum with its
   map; and the router and Pi-hole. A plug that feeds another (the work desk's, the bathroom's) is
   shown as what is left of it, so nothing is counted twice. Badges along the
   top only appear when something needs a look - the front door, balcony door
@@ -33,7 +33,8 @@ things do rather than by room, built only from cards Home Assistant ships:
 
 It is the default for everyone who has not picked another dashboard in their
 profile; the module writes that into `.storage/frontend.system_data` on every
-start. Entities are listed by id in `modules/home-assistant-entities.nix`: a
+start. Entities are listed in `modules/home-assistant-entities.nix`, their ids in
+`private.nix` ([private settings](architecture.md#private-settings)): a
 device paired again gets a new id (`_2`), and its card says _entity not
 available_ until the id there is updated.
 
@@ -156,9 +157,9 @@ the border router fails to start on it with
    to match `thread.baudRate` and `thread.flowControl` (`sw_flow`: off);
    with hardware flow control on, the agent fails the same way as on the
    Zigbee firmware.
-3. If `settings.nix` changed for it, `just install`; otherwise
+3. If `settings.nix` or `private.nix` changed for it, `just install`; otherwise
    `sudo systemctl restart otbr-agent`. The Thread card on
-   [https://lab.antonkesy.de](https://lab.antonkesy.de) then answers, with
+   [https://lab.home.example](https://lab.home.example) then answers, with
    "disabled; no network formed yet" until the next step.
 4. Home Assistant: _Settings > Devices & services > Add integration > Open
    Thread Border Router_, URL `http://127.0.0.1:8081` (or accept it where it

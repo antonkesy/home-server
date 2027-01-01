@@ -33,7 +33,7 @@ and a video is fetched exactly once, so ytdl-sub waits until a video is
 ## MeTube
 
 MeTube (`modules/metube.nix`) is the one-off path into YouTube: paste
-a video, playlist or channel link at `https://youtube.antonkesy.de` and it
+a video, playlist or channel link at `https://youtube.home.example` and it
 lands in `/mnt/storage/YouTube/Downloads` (`metube.dir`), a playlist or
 channel in a folder of its own. It is a podman container on host port
 8086, since its own 8081 is otbr-agent's REST API on lab. Files are

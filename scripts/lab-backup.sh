@@ -64,7 +64,7 @@ systemctl stop "${stopped[@]}"
 cd /
 shopt -s nullglob
 include=()
-for p in etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
+for p in var/lib/home-server etc/ssh/ssh_host_*_key etc/ssh/ssh_host_*_key.pub \
   var/lib/nextcloud/admin-pass var/lib/nextcloud/config var/lib/nextcloud/store-apps \
   var/lib/nextcloud/data/.ocdata var/lib/nextcloud/data/appdata_* \
   var/lib/paperless/admin-pass var/lib/paperless/db.sqlite3* \

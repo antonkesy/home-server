@@ -1,6 +1,7 @@
 {
   config,
   pkgs,
+  settings,
   ...
 }:
 
@@ -12,7 +13,7 @@
 
 let
   cfg = config.services.home-assistant;
-  e = import ./home-assistant-entities.nix;
+  e = import ./home-assistant-entities.nix settings.homeAssistant;
 
   # € per kWh, the tariff's working price with vat (28,66 ct without). the
   # cost is counted from the price at the time, so a new price changes only

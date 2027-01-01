@@ -8,28 +8,26 @@ this flake, so the machine can be rebuilt from scratch in an afternoon.
 
 ## What runs on it
 
-Start at [lab.antonkesy.de](https://lab.antonkesy.de): it links everything
+Start at [lab.home.example](https://lab.home.example): it links everything
 below, with a dot for whether each one answers.
-
-![The start page at lab.antonkesy.de: lab's CPU, memory and disks with what each service uses on the left, a card per service in the middle, and each one's uptime from Uptime Kuma on the right](docs/start-page.png)
 
 | Service                                           | For                                             |
 | ------------------------------------------------- | ----------------------------------------------- |
-| [Home Assistant](https://home.antonkesy.de)       | lights, heating, sensors, the vacuum            |
-| [Immich](https://photos.antonkesy.de)             | photos, and the phone's camera roll backup      |
-| [Jellyfin](https://jellyfin.antonkesy.de)         | movies, shows, music and YouTube                |
-| [Audiobookshelf](https://audiobooks.antonkesy.de) | audiobooks and podcasts                         |
-| [BookOrbit](https://books.antonkesy.de)           | ebooks, synced to the Kobo                      |
-| [Forgejo](https://git.antonkesy.de)               | git repositories, issues and CI                 |
-| [Nextcloud](https://cloud.antonkesy.de)           | every folder on the disks, from anywhere        |
-| [Paperless-ngx](https://paperless.antonkesy.de)   | scanned documents, searchable                   |
-| [YASS](https://scan.antonkesy.de)                 | scan on the Epson, straight into Paperless      |
-| [MicroBin](https://paste.antonkesy.de)            | text and small files between machines           |
-| [MusicGrabber](https://music.antonkesy.de)        | search a song, download it into the library     |
-| [MeTube](https://youtube.antonkesy.de)            | paste a YouTube link, download it               |
+| [Home Assistant](https://home.home.example)       | lights, heating, sensors, the vacuum            |
+| [Immich](https://photos.home.example)             | photos, and the phone's camera roll backup      |
+| [Jellyfin](https://jellyfin.home.example)         | movies, shows, music and YouTube                |
+| [Audiobookshelf](https://audiobooks.home.example) | audiobooks and podcasts                         |
+| [BookOrbit](https://books.home.example)           | ebooks, synced to the Kobo                      |
+| [Forgejo](https://git.home.example)               | git repositories, issues and CI                 |
+| [Nextcloud](https://cloud.home.example)           | every folder on the disks, from anywhere        |
+| [Paperless-ngx](https://paperless.home.example)   | scanned documents, searchable                   |
+| [YASS](https://scan.home.example)                 | scan on the Epson, straight into Paperless      |
+| [MicroBin](https://paste.home.example)            | text and small files between machines           |
+| [MusicGrabber](https://music.home.example)        | search a song, download it into the library     |
+| [MeTube](https://youtube.home.example)            | paste a YouTube link, download it               |
 | ytdl-sub                                          | followed YouTube channels, as shows in Jellyfin |
-| [soju](https://chat.antonkesy.de)                 | IRC that stays connected                        |
-| [Pi-hole](https://pihole.antonkesy.de)            | ad blocking and the LAN's names                 |
+| [soju](https://chat.home.example)                 | IRC that stays connected                        |
+| [Pi-hole](https://pihole.home.example)            | ad blocking and the LAN's names                 |
 | Tailscale                                         | all of the above from outside the house         |
 
 The names only resolve at home (through Pi-hole) or over Tailscale; nothing
@@ -58,13 +56,16 @@ is open to the internet. Ports, logins and apps per service are in
 ## Install
 
 ```bash
-nix-shell -p git just
+nix-shell -p git just zstd
 git clone https://github.com/antonkesy/home-server.git && cd home-server
+# the private settings, which are not in the repo; then fill them in
+sudo install -d -o "$USER" /var/lib/home-server
+cp private.example/private.nix /var/lib/home-server/
 just install
 ```
 
-On a new machine, `just migrate` does the hardware config, the install and
-the restore from the newest backup in one go. The disk mirror and the Wi-Fi
+On a new machine, `just migrate <archive>` does the private settings, the
+hardware config, the install and the restore from that backup in one go. The disk mirror and the Wi-Fi
 need a one-time setup by hand: see [storage](docs/storage.md) and
 [network](docs/network.md#wi-fi).
 

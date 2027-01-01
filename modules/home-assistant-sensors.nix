@@ -1,7 +1,8 @@
 # sensors home assistant works out from others, declared here
+{ settings, ... }:
 
 let
-  e = import ./home-assistant-entities.nix;
+  e = import ./home-assistant-entities.nix settings.homeAssistant;
 
   # the dew point, by the magnus formula (b = 17.62, c = 243.12 °C, good to
   # about 0.1 °C between -45 and 60 °C): the temperature at which the air's

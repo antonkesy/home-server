@@ -1,24 +1,68 @@
 set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 
-flake := justfile_directory() + "#home-server"
-settings := justfile_directory() + "/settings.nix"
+# private.nix and hardware-configuration.nix, which are not in the repo (docs/architecture.md): on lab, or a workstation's copy
+lab_private := "/var/lib/home-server"
+private := if path_exists(lab_private / "private.nix") == "true" { lab_private } else { home_directory() / ".config/home-server" }
+
+# arguments: for nixos-rebuild, and for `nix eval`
+flake := '--flake "' + justfile_directory() + '#home-server" --override-input private "path:' + private + '"'
+settings := '--file "' + justfile_directory() + '/settings.nix" --arg private "import ' + private + '/private.nix"'
 
 _default:
     @just --list
 
-# Regenerate hardware-configuration.nix for this machine
+# The private settings have to be there; without them the build would be the template's
+_private:
+    #!/usr/bin/env bash
+    for f in private.nix hardware-configuration.nix; do
+      [ -f "{{ private }}/$f" ] && continue
+      echo "{{ private }}/$f is missing: see \"Private settings\" in docs/architecture.md" >&2
+      exit 1
+    done
+
+# Regenerate hardware-configuration.nix for this machine, next to private.nix
 hardware:
-    sudo nixos-generate-config --show-hardware-config > "{{ justfile_directory() }}/hardware-configuration.nix"
-    nix fmt "{{ justfile_directory() }}/hardware-configuration.nix"
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -d "{{ lab_private }}" ] || sudo install -d -o "$(id -un)" "{{ lab_private }}"
+    new=$(sudo nixos-generate-config --show-hardware-config)
+    printf '%s\n' "$new" > "{{ lab_private }}/hardware-configuration.nix"
+
+# Run on a workstation: lab's private.nix and hardware-configuration.nix, over the copy here; shows what changes
+private-pull:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=~/.config/home-server
+    mkdir -p -m 0700 "$dir"
+    host=$(nix eval --raw {{ settings }} hostName)
+    for f in private.nix hardware-configuration.nix; do
+      scp -q "$host:{{ lab_private }}/$f" "$dir/$f.new"
+      [ ! -f "$dir/$f" ] || diff -u "$dir/$f" "$dir/$f.new" || true
+      mv "$dir/$f.new" "$dir/$f"
+    done
+
+# private.nix out of a backup archive, for a new machine; one already there stays
+private-restore archive:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    archive={{ quote(archive) }} dir="{{ lab_private }}"
+    [ ! -f "$dir/private.nix" ] || { echo "$dir/private.nix is already there, kept"; exit 0; }
+    [ -f "$archive" ] || { echo "no $dir/private.nix: give the archive it is in, <host>-<date>.tar.zst" >&2; exit 1; }
+    [ -d "$dir" ] || sudo install -d -o "$(id -un)" "$dir"
+    tmp=$(mktemp)
+    trap 'rm -f "$tmp"' EXIT
+    sudo tar --use-compress-program="$(command -v zstd)" -xOf "$archive" --occurrence=1 var/lib/home-server/private.nix > "$tmp"
+    install -m 0644 "$tmp" "$dir/private.nix"
+    echo "restored $dir/private.nix"
 
 # First switch, then the user password and, until soju has one, the Libera NickServ password
 install:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ justfile_directory() }}"
-    [ -f hardware-configuration.nix ] || just hardware
+    [ -f "{{ lab_private }}/hardware-configuration.nix" ] || just hardware
     just --justfile "{{ justfile() }}" switch
-    user=$(nix eval --raw --file "{{ settings }}" user)
+    user=$(nix eval --raw {{ settings }} user)
     sudo passwd "$user"
     # soju keeps the login across switches; an error (no user or network yet) asks too
     if sudo sojuctl user run "$user" sasl status -network libera 2>/dev/null | grep -q '^SASL PLAIN enabled'; then
@@ -28,17 +72,17 @@ install:
     fi
 
 # Build and activate now; asks for nothing, so it runs unattended (`ssh lab just -f home-server/Justfile switch`)
-switch:
-    sudo nixos-rebuild switch --flake "{{ flake }}"
+switch: _private
+    sudo nixos-rebuild switch {{ flake }}
 
 # Build and stage for the next boot; nothing changes until a reboot
-update:
-    sudo nixos-rebuild boot --flake "{{ flake }}"
+update: _private
+    sudo nixos-rebuild boot {{ flake }}
     @echo "staged for next boot - reboot to apply"
 
 # Build without activating
-build:
-    sudo nixos-rebuild build --flake "{{ flake }}"
+build: _private
+    sudo nixos-rebuild build {{ flake }}
 
 # Bump nixpkgs, then stage for the next boot
 upgrade: && update
@@ -50,21 +94,21 @@ rollback:
 
 # Unit status
 status:
-    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service thread-onlink-route.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service imaginary.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service paperless-scheduler.service paperless-task-queue.service immich-server.service immich-machine-learning.service immich-setup.service tailscaled.service wpa_supplicant.service wifi-watchdog.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service podman-speedtest-tracker.service microbin.service soju.service soju-setup.service yass.service pihole-domains.service acme-renew-antonkesy.de.timer lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
+    sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service thread-onlink-route.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service imaginary.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service paperless-scheduler.service paperless-task-queue.service immich-server.service immich-machine-learning.service immich-setup.service tailscaled.service wpa_supplicant.service wifi-watchdog.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service podman-speedtest-tracker.service microbin.service soju.service soju-setup.service yass.service pihole-domains.service "acme-renew-$(nix eval --raw {{ settings }} domain).timer" lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
 # Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
 ssh-key:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ justfile_directory() }}"
-    host=$(nix eval --raw --file "{{ settings }}" hostName)
+    host=$(nix eval --raw {{ settings }} hostName)
     key=~/.ssh/$host
     [ -f "$key" ] || ssh-keygen -t ed25519 -f "$key" -C "$(id -un)@$(uname -n)"
     # by name only; the global agent keys alone would use up MaxAuthTries
     if ! grep -qE "^Host +$host\$" ~/.ssh/config 2>/dev/null; then
       printf '\nHost %s\n  HostName %s\n  Port %s\n  User %s\n  IdentityFile ~/.ssh/%s\n  IdentitiesOnly yes\n' \
-        "$host" "$(nix eval --raw --file "{{ settings }}" lan.address)" "$(nix eval --file "{{ settings }}" ports.ssh)" \
-        "$(nix eval --raw --file "{{ settings }}" user)" "$host" >> ~/.ssh/config
+        "$host" "$(nix eval --raw {{ settings }} lan.address)" "$(nix eval {{ settings }} ports.ssh)" \
+        "$(nix eval --raw {{ settings }} user)" "$host" >> ~/.ssh/config
       chmod 600 ~/.ssh/config
     fi
     # modules/users.nix reads it; the flake only sees tracked files
@@ -94,7 +138,7 @@ backup-offsite name="" device="":
     #!/usr/bin/env bash
     set -euo pipefail
     name={{ quote(name) }} device={{ quote(device) }}
-    read -ra disks < <(nix eval --json --file "{{ settings }}" offsite.disks | jq -r 'join(" ")')
+    read -ra disks < <(nix eval --json {{ settings }} offsite.disks | jq -r 'join(" ")')
     if [ -z "$name" ]; then
       plugged=()
       for d in "${disks[@]}"; do [ -e "/dev/disk/by-label/$d" ] && plugged+=("$d"); done
@@ -136,10 +180,18 @@ backup-offsite name="" device="":
     fi
     sudo lab-offsite start "$name"
     echo "the first time all of the array, some hours; ssh can go"
-    echo "progress: https://lab.$(nix eval --raw --file "{{ settings }}" domain)/offsite.html, or journalctl -fu borgbackup-job-$name"
+    echo "progress: https://lab.$(nix eval --raw {{ settings }} domain)/offsite.html, or journalctl -fu borgbackup-job-$name"
 
-# Fresh machine: hardware config, install, restore
-migrate: hardware install restore
+# Fresh machine: private settings out of the archive, hardware config, install, restore
+migrate archive="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # one just each: where private.nix is gets looked up when it starts
+    j() { just --justfile "{{ justfile() }}" "$@"; }
+    j private-restore {{ quote(archive) }}
+    j hardware
+    j install
+    j restore {{ quote(archive) }}
 
 # Free space on / and the array, then the big directories
 disk:
@@ -202,7 +254,7 @@ check-usb:
         continue
       fi
       printf 'ok   %-20s on %s at %s Mb/s\n' "$name" "$port" "$got"
-    done < <(nix eval --json --file "{{ settings }}" usb | jq -r '.[] | [.name, .id, .port, (.speed | tostring), (if has("driver") then .driver else true end | tostring)] | @tsv')
+    done < <(nix eval --json {{ settings }} usb | jq -r '.[] | [.name, .id, .port, (.speed | tostring), (if has("driver") then .driver else true end | tostring)] | @tsv')
     # hubs are just the way there
     for p in "${ports[@]}"; do
       [[ $seen == *" $p "* || $(rd "$sys/$p/bDeviceClass") == 09 ]] && continue
@@ -215,7 +267,7 @@ check-usb:
 thread-radio firmware="":
     #!/usr/bin/env bash
     set -euo pipefail
-    radio=$(nix eval --raw --file "{{ settings }}" thread.radio)
+    radio=$(nix eval --raw {{ settings }} thread.radio)
     flasher() { sudo nix run nixpkgs#python3Packages.universal-silabs-flasher -- --device "$radio" "$@"; }
     # the agent holds the port; back up whatever happens
     sudo systemctl stop otbr-agent.service
@@ -231,7 +283,7 @@ logs unit:
 fix-perms:
     #!/usr/bin/env bash
     set -euo pipefail
-    root=$(nix eval --raw --file "{{ settings }}" storage.root)
+    root=$(nix eval --raw {{ settings }} storage.root)
     # dropping the stamp is what makes the next run walk the whole array
     sudo rm -f "$root/.storage-dirs"
     sudo systemctl restart storage-dirs.service
@@ -261,7 +313,7 @@ youtube:
 youtube-list:
     #!/usr/bin/env bash
     set -euo pipefail
-    f="$(nix eval --raw --file "{{ settings }}" ytdlSub.dir)/subscriptions.yaml"
+    f="$(nix eval --raw {{ settings }} ytdlSub.dir)/subscriptions.yaml"
     [ -e "$f" ] || { echo "$f: not there yet; the first run seeds it"; exit 0; }
     yq -o json '. // {}' "$f" | jq -r '
       to_entries[] | (.key | ltrimstr("~")), (.value as $v | $v | keys[]
@@ -284,13 +336,13 @@ wifi-psk:
     sudo systemctl restart wpa_supplicant.service
     echo "stored; \`ip -br addr\` shows the lease once it is associated"
 
-# Store the Hostinger API token for the *.antonkesy.de certificate, then order it
+# Store the Hostinger API token for the wildcard certificate, then order it
 acme-token:
     #!/usr/bin/env bash
     set -euo pipefail
     read -rsp "Hostinger API token: " token; echo
     printf 'HOSTINGER_API_TOKEN=%s\n' "$token" | sudo install -m 0600 /dev/stdin /var/lib/acme/hostinger.env
-    domain=$(nix eval --raw --file "{{ settings }}" domain)
+    domain=$(nix eval --raw {{ settings }} domain)
     sudo systemctl start "acme-order-renew-$domain.service"
     sudo journalctl -u "acme-order-renew-$domain" -n 20 --no-pager
 
@@ -298,8 +350,8 @@ acme-token:
 libera-pw:
     #!/usr/bin/env bash
     set -euo pipefail
-    user=$(nix eval --raw --file "{{ settings }}" user)
-    nick=$(nix eval --json --file "{{ settings }}" soju.networks | jq -r '.[] | select(.name == "libera") | .nick')
+    user=$(nix eval --raw {{ settings }} user)
+    nick=$(nix eval --json {{ settings }} soju.networks | jq -r '.[] | select(.name == "libera") | .nick')
     read -rsp "NickServ password for $nick on Libera (empty to skip): " pw; echo
     [ -n "$pw" ] || { echo "skipped; \`just libera-pw\` sets it later"; exit 0; }
     # the user and the network have to be there first; the setup is a no-op when they are
@@ -344,7 +396,7 @@ set-immich-pw:
     #!/usr/bin/env bash
     set -euo pipefail
     PW="$(just --justfile "{{ justfile() }}" _pw)"
-    s() { nix eval --raw --file "{{ settings }}" "$1"; }
+    s() { nix eval --raw {{ settings }} "$1"; }
     api="http://localhost:$(s ports.immich)/api"
     email="$(s adminEmail)"
     old=$(sudo cat /var/lib/immich/admin-pass)
@@ -361,7 +413,7 @@ set-forgejo-pw:
     #!/usr/bin/env bash
     set -euo pipefail
     PW="$(just --justfile "{{ justfile() }}" _pw)"
-    user=$(nix eval --raw --file "{{ settings }}" user)
+    user=$(nix eval --raw {{ settings }} user)
     sudo forgejo-admin admin user change-password --username "$user" --password "$PW" --must-change-password=false
     printf '%s' "$PW" | sudo install -m 0600 /dev/stdin /var/lib/forgejo/admin-pass
     echo "New Forgejo password: $PW"
@@ -374,12 +426,12 @@ passwords:
     show SERVICE USER PASSWORD
     show nextcloud root "$(sudo cat /var/lib/nextcloud/admin-pass 2>/dev/null || true)"
     show paperless admin "$(sudo cat /var/lib/paperless/admin-pass 2>/dev/null || true)"
-    show immich "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/immich/admin-pass 2>/dev/null || true)"
+    show immich "$(nix eval --raw {{ settings }} adminEmail)" "$(sudo cat /var/lib/immich/admin-pass 2>/dev/null || true)"
     show pihole - "$(sudo cut -d= -f2- /var/lib/pihole/pihole.env 2>/dev/null || true)"
-    show soju "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/soju/admin-pass 2>/dev/null || true)"
-    show bookorbit "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/bookorbit/admin-pass 2>/dev/null || true)"
-    show forgejo "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/forgejo/admin-pass 2>/dev/null || true)"
-    show speedtest "$(nix eval --raw --file "{{ settings }}" adminEmail)" "$(sudo cat /var/lib/speedtest-tracker/admin-pass 2>/dev/null || true)"
-    show uptime-kuma "$(nix eval --raw --file "{{ settings }}" user)" "$(sudo cat /var/lib/private/uptime-kuma/admin-pass 2>/dev/null || true)"
+    show soju "$(nix eval --raw {{ settings }} user)" "$(sudo cat /var/lib/soju/admin-pass 2>/dev/null || true)"
+    show bookorbit "$(nix eval --raw {{ settings }} adminEmail)" "$(sudo cat /var/lib/bookorbit/admin-pass 2>/dev/null || true)"
+    show forgejo "$(nix eval --raw {{ settings }} user)" "$(sudo cat /var/lib/forgejo/admin-pass 2>/dev/null || true)"
+    show speedtest "$(nix eval --raw {{ settings }} adminEmail)" "$(sudo cat /var/lib/speedtest-tracker/admin-pass 2>/dev/null || true)"
+    show uptime-kuma "$(nix eval --raw {{ settings }} user)" "$(sudo cat /var/lib/private/uptime-kuma/admin-pass 2>/dev/null || true)"
     show microbin admin "$(sudo cut -d= -f2- /var/lib/private/microbin/microbin.env 2>/dev/null || true)"
     show offsite - "$(sudo cat /var/lib/offsite/passphrase 2>/dev/null || true)"

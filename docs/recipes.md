@@ -5,7 +5,9 @@
 `just install` switches the system and sets the password for user `ak`.
 Service passwords are generated on the switch (`gen-secrets`) and kept
 across rebuilds. On a new machine run `just hardware` first, or
-`just migrate` (hardware, install, restore). lab joins the LAN over Wi-Fi:
+`just migrate <archive>` (private settings, hardware, install, restore).
+Without an archive, write `private.nix` first
+([private settings](architecture.md#private-settings)). lab joins the LAN over Wi-Fi:
 `just wifi-psk` once, then reserve lab's address for the Wi-Fi card
 ([network](network.md#wi-fi)); until then a cable does the job. The two data
 disks have to be built into the mirror once by hand; see
@@ -23,7 +25,9 @@ disks have to be built into the mirror once by hand; see
 | `rollback`                                 | activate the previous generation                                   |
 | `clean`                                    | garbage-collect, dropping the generations `rollback` needs         |
 | `hardware`                                 | regenerate `hardware-configuration.nix`                            |
-| `migrate`                                  | new machine: `hardware`, `install`, `restore`                      |
+| `private-pull`                             | on a workstation: copy lab's private settings here                 |
+| `private-restore <archive>`                | take `private.nix` out of an archive, on a new machine             |
+| `migrate [archive]`                        | new machine: `private-restore`, `hardware`, `install`, `restore`   |
 | `status`                                   | state of every service and timer                                   |
 | `logs <unit>`                              | follow one unit's journal                                          |
 | `disk`                                     | free space on `/` and the array, the big state directories         |

@@ -6,12 +6,13 @@
   config,
   lib,
   pkgs,
+  settings,
   ...
 }:
 
 let
   cfg = config.services.home-assistant;
-  e = import ./home-assistant-entities.nix;
+  e = import ./home-assistant-entities.nix settings.homeAssistant;
 
   inherit (e)
     radiatorPaused
