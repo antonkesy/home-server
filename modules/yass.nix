@@ -13,7 +13,7 @@ in
 {
   imports = [ yass.nixosModules.default ];
 
-  # the scanner over usb: sane's epsonds backend knows the DS-530 II, and its
+  # the scanner over usb: sane's own backend has to know it, and its
   # udev rules hand the device to the scanner group the yass user is in
   hardware.sane.enable = true;
 

@@ -8,17 +8,17 @@
 # home assistant's energy panel (energy in the sidebar), with what the
 # electricity costs. there is no meter on the whole flat, so the grid is all
 # the plugs together (home-assistant-sensors.nix), and the devices are the
-# plugs' consumers (home-assistant-entities.nix). what is on no plug - the
-# fridge, the lights, the stove - is in neither
+# plugs' consumers (home-assistant-entities.nix). what is on no plug is in
+# neither
 
 let
   cfg = config.services.home-assistant;
   e = import ./home-assistant-entities.nix settings.homeAssistant;
 
-  # € per kWh, the tariff's working price with vat (28,66 ct without). the
+  # € per kWh, the tariff's working price with vat (private.nix). the
   # cost is counted from the price at the time, so a new price changes only
   # what comes after it
-  price = 0.3411;
+  price = settings.homeAssistant.electricityPrice;
 
   # the panel's settings live in this store, written only by the panel's own
   # settings page. written here on every start, like the http store

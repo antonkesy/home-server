@@ -114,7 +114,7 @@ let
       Type = "oneshot";
       User = "nextcloud";
       ExecCondition = "${occ} status --exit-code";
-      # a first scan of 3.6 T outlives the 90s default
+      # a first scan of the whole array outlives the 90s default
       TimeoutStartSec = "30min";
     };
   };

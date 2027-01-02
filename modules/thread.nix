@@ -10,8 +10,8 @@ let
   otbr = config.services.openthread-border-router.package;
 in
 {
-  # the thread border router: it forms the thread network on the sonoff
-  # dongle plus mg24 (settings.usb) and routes it onto the LAN, so
+  # the thread border router: it forms the thread network on a usb
+  # dongle (settings.usb) and routes it onto the LAN, so
   # matter-server (modules/matter.nix) reaches thread devices like wi-fi ones.
   # home assistant's otbr integration manages it over the rest api at
   # http://127.0.0.1:8081, which has no login, so it stays off the firewall

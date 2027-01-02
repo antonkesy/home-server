@@ -33,7 +33,7 @@ disks have to be built into the mirror once by hand; see
 | `disk`                                     | free space on `/` and the array, the big state directories         |
 | `storage`                                  | mirror health and whether the disks are spinning                   |
 | `pg-collation`                             | reindex the databases a glibc update left on the old sort order    |
-| `check-usb`                                | every USB device in `settings.nix` on its port, at its speed       |
+| `check-usb`                                | every USB device in `private.nix` on its port , at its speed       |
 | `thread-radio [firmware]`                  | the Thread dongle's firmware and baud rate; flash a `.gbl` first   |
 | `fix-perms`                                | re-run the array-wide ownership and ACL repair                     |
 | `backup [dir]`                             | config and secrets archive, to `Backups/lab` by default            |

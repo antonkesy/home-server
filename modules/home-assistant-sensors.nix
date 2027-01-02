@@ -44,48 +44,37 @@ in
 {
   services.home-assistant.config.template = [
     {
-      sensor = [
-        (dewPoint "Bedroom dew point" "bedroom_dew_point" e.bedroomTemp e.bedroomHumidity)
-        (dewPoint "Kitchen dew point" "kitchen_dew_point" e.kitchenTemp e.kitchenHumidity)
-        (dewPoint "Bathroom dew point" "bathroom_dew_point" e.bathroomTemp e.bathroomHumidity)
-        (dewPoint "Entrance dew point" "entrance_dew_point" e.entranceTemp e.entranceHumidity)
-
-        # the home lab's plug is plugged into the work desk's, so the desk's
-        # power less the home lab's is the pc (with the monitors and the rest
-        # of the desk)
-        (powerLess "Work Desk PC power" "work_desk_pc_power" e.deskPower e.homeLabPower)
-        # the same in the bathroom: the washing machine's plug is in the
-        # bathroom's, and what is left is the charger
-        (powerLess "Bathroom charger power" "bathroom_charger_power" e.bathroomAllPower
-          e.washingMachinePower
-        )
-
-        # all the plugs together, the energy panel's grid (home-assistant-energy.nix).
-        # a plug that is gone counts as 0 rather than taking the rest with it
-        {
-          name = "Plugs power";
-          unique_id = "plugs_power";
-          device_class = "power";
-          state_class = "measurement";
-          unit_of_measurement = "W";
-          state = "{{ (${
-            builtins.concatStringsSep " + " (map (p: "states('${p}') | float(0)") e.wallPlugs)
-          }) | round(1) }}";
-          availability = "{{ ${
-            builtins.concatStringsSep " or " (map (p: "has_value('${p}')") e.wallPlugs)
-          } }}";
-        }
-      ];
+      sensor =
+        map (r: dewPoint "${r.label} dew point" "${r.id}_dew_point" r.temp r.humidity) e.rooms
+        # a plug that feeds another: its power less the other's
+        ++ map (r: powerLess "${r.label} power" "${r.id}_power" r.all r.part) e.remainders
+        ++ [
+          # all the plugs together, the energy panel's grid (home-assistant-energy.nix).
+          # a plug that is gone counts as 0 rather than taking the rest with it
+          {
+            name = "Plugs power";
+            unique_id = "plugs_power";
+            device_class = "power";
+            state_class = "measurement";
+            unit_of_measurement = "W";
+            state = "{{ (${
+              builtins.concatStringsSep " + " (map (p: "states('${p}') | float(0)") e.wallPlugs)
+            }) | round(1) }}";
+            availability = "{{ ${
+              builtins.concatStringsSep " or " (map (p: "has_value('${p}')") e.wallPlugs)
+            } }}";
+          }
+        ];
     }
   ];
 
-  # the pc's, the charger's and all the plugs' energy, summed from their
+  # the remainders' and all the plugs' energy, summed from their
   # power: the difference of two plugs' counters would jump whenever one of
   # them starts again from 0, and a sum of them would drop whenever one
   # is gone
-  services.home-assistant.config.sensor = [
-    (energyOf "Work Desk PC energy" "work_desk_pc_energy" e.workDeskPcPower)
-    (energyOf "Bathroom charger energy" "bathroom_charger_energy" e.bathroomChargerPower)
-    (energyOf "Plugs energy" "plugs_energy" e.plugsPower)
-  ];
+  services.home-assistant.config.sensor =
+    map (r: energyOf "${r.label} energy" "${r.id}_energy" "sensor.${r.id}_power") e.remainders
+    ++ [
+      (energyOf "Plugs energy" "plugs_energy" e.plugsPower)
+    ];
 }

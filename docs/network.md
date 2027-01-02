@@ -8,7 +8,7 @@ and dhcpcd takes the lease as on a cable; a cable plugged in as well still
 works and is preferred. The passphrase is not in the repo: `just wifi-psk`
 writes it to `/var/lib/wifi/secrets`, readable only by root and the
 `wpa_supplicant` group, and it is in the backup. Until then the file is
-empty and the network is skipped. Once, in the TP-Link BE550's web UI
+empty and the network is skipped. Once, in the router's web UI
 (`http://192.0.2.1`): Advanced > Network > DHCP Server > Address
 Reservation, add lab's Wi-Fi MAC with `192.0.2.29` (`lan.address`) -
 everything on the LAN, Pi-hole's DNS included, expects lab there. The card keeps its own MAC, so the lease
@@ -21,13 +21,13 @@ card that stays associated while nothing gets through.
 ## LAN names
 
 Pi-hole serves `lab` and `lab.home.arpa` from the server's
-`/etc/hosts`. Nothing is forwarded to the router: the TP-Link answers no
+`/etc/hosts`. Nothing is forwarded to the router: the router answers no
 DNS, so a lookup sent there only times out.
 
 ## Pi-hole
 
 Pi-hole is v6: settings use `FTLCONF_<section>_<key>` and are read-only
-in the web UI. Allow/deny entries are listed in `settings.nix`
+in the web UI. Allow/deny entries are listed in `private.nix`
 (`pihole.domains`) and added on every boot; deleting one there does not
 remove it from Pi-hole. The host itself resolves through public DNS, so a broken
 container cannot lock you out of `just rollback`.

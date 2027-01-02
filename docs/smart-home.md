@@ -2,7 +2,7 @@
 
 Home Assistant (`modules/home-assistant.nix`) is the hub: Matter and Thread
 devices through matter-server and the border router, Zigbee through ZHA on
-its own dongle, Bluetooth sensors nearby, and the Roborock through its cloud
+its own dongle, Bluetooth sensors nearby, and the vacuum through its cloud
 account.
 
 ## The dashboard
@@ -15,16 +15,16 @@ things do rather than by room, built only from cards Home Assistant ships:
 - **Home**: a greeting with the weather and what is on or open, the forecast,
   then a section each for the lights; the heating (the radiator and the
   heating schedule's sliders and times); the climate (temperature and
-  humidity per room, the bedroom's air quality, CO₂ and PM2.5); 24-hour
+  humidity per room, the air quality, CO₂ and PM2.5); 24-hour
   graphs of those, with the dew point worked out from temperature and
   humidity (`modules/home-assistant-sensors.nix`); the doors and windows and
-  the water leak sensor under the bathroom sink; the power of everything on a
+  the water leak sensor; the power of everything on a
   plug and of all of them together, their energy and its cost today, this
   month and this year, and the energy per day; the vacuum with its
-  map; and the router and Pi-hole. A plug that feeds another (the work desk's, the bathroom's) is
+  map; and the router and Pi-hole. A plug that feeds another is
   shown as what is left of it, so nothing is counted twice. Badges along the
-  top only appear when something needs a look - the front door, balcony door
-  or kitchen window open, water under the sink, the air poor enough to open
+  top only appear when something needs a look - a door or window to the
+  outside open, a water leak, the air poor enough to open
   a window, the vacuum off its dock or stuck, the internet down, ad blocking off - and a
   battery tile only below 20 %. The doors inside get no badge; they stand
   open most of the day.
@@ -33,7 +33,7 @@ things do rather than by room, built only from cards Home Assistant ships:
 
 It is the default for everyone who has not picked another dashboard in their
 profile; the module writes that into `.storage/frontend.system_data` on every
-start. Entities are listed in `modules/home-assistant-entities.nix`, their ids in
+start. The rooms, doors, lights and plugs on it, with their entity ids, are in
 `private.nix` ([private settings](architecture.md#private-settings)): a
 device paired again gets a new id (`_2`), and its card says _entity not
 available_ until the id there is updated.
@@ -45,9 +45,8 @@ _Energy_ in the sidebar is Home Assistant's own energy panel, declared in
 every start, so a change in its settings lasts until the next restart. There
 is no meter on the whole flat, so its grid is all the plugs added up
 (_Plugs power_ and _Plugs energy_, `modules/home-assistant-sensors.nix`), at
-34,11 ct/kWh (28,66 ct without VAT), and its devices are the same ones as the
-dashboard's power tiles. What is on no plug, such as the fridge, the lights or
-the stove, is not counted. The cost counts from the first start with it, at the
+the price in `private.nix` (`electricityPrice`), and its devices are the same ones as the
+dashboard's power tiles. What is on no plug is not counted. The cost counts from the first start with it, at the
 price of the time: a new price changes only what comes after it.
 
 ## Pi-hole
@@ -78,13 +77,13 @@ instead, read-only in the UI:
   the next change: the night, the morning, leaving, coming home or one of
   the five. On the very first start the sliders sit at their minimum, 15,
   10 and 10 °C, and both times at 00:00, which is no night at all.
-- **Radiator off while balcony door open**: the balcony door open for a
+- **Radiator off while a door is open**: the door in `heating.pauseDoor` open for a
   minute turns the radiator off, if it was heating when the door opened.
   Closing the door turns it back on, unless someone has turned it on in the
-  meantime. The helper _Radiator off for balcony door_ remembers that it was
+  meantime. The helper _Radiator off for ..._ remembers that it was
   turned off, even across a restart.
-- **Bed wheel**: the scroll wheel by the bed, setting 1 the ceiling lamp,
-  setting 2 the globe light, setting 3 free. Turning dims the light
+- **Bed wheel**: the scroll wheel by the bed, a setting for each
+  light in `private.nix`, in that order. Turning dims the light
   (clockwise brighter; turned up, an off light comes on), a click toggles
   it. A turn is read from the wheel's _Current switch position_ sensors,
   which say at once that it turns and then every half second while it
@@ -107,7 +106,7 @@ devices go through the border router below.
 ## Thread
 
 Thread (`modules/thread.nix`). `otbr-agent` is the border router, on
-the Sonoff Dongle Plus MG24 (`thread.radio`, by its `/dev/serial/by-id/`
+a USB dongle (`thread.radio`, by its `/dev/serial/by-id/`
 path, since the Zigbee dongle has the same USB id). It forms the Thread
 network on `wpan0` and advertises the routes to it on `wlo1`
 (`thread.backbone`), so matter-server reaches a Thread device like a Wi-Fi
@@ -116,18 +115,18 @@ of its own for the LAN; `thread-onlink-route` gives lab the route back to
 it, without which phones cannot reach the mesh and Android hangs at
 _checking connectivity to Thread network_. The dongle has to run
 OpenThread RCP firmware, at the baud rate and flow control in
-`thread.baudRate` and `thread.flowControl`. Its REST API
+`thread.baudRate` and `thread.flowControl` (`private.nix`). Its REST API
 at `http://127.0.0.1:8081` has no login and stays local. The network and
 its key live in `/var/lib/thread`, which is in the backup. Flashing the
 dongle and the setup in Home Assistant are [below](#thread-devices).
 
 ## Zigbee
 
-Zigbee goes through ZHA, built into Home Assistant, on the Sonoff
-ZBDongle-P (`check-usb`). Once: _Settings > Devices & services > Add
+Zigbee goes through ZHA, built into Home Assistant, on a USB
+dongle of its own (`check-usb`). Once: _Settings > Devices & services > Add
 integration > Zigbee Home Automation_, and pick the dongle by its
-`/dev/serial/by-id/` path. Bosch devices only join with their install code:
-_Add device > Add via QR code_. The Bosch radiator thermostat [+M] defaults
+`/dev/serial/by-id/` path. Some devices, Bosch's for one, only join with their install code:
+_Add device > Add via QR code_. Its radiator thermostat [+M] defaults
 to Matter; after a factory reset, hold its button 3 s until it shows "Z",
 and build the code from its label as
 `RB01SG0D83101826480080000000000000000000<IEEE address>DLK<install code>`.
@@ -135,8 +134,8 @@ and build the code from its label as
 ## Thread devices
 
 A Matter device that speaks Thread instead of Wi-Fi reaches lab through the
-border router on the Sonoff Dongle Plus MG24 ([above](#thread)). The
-dongle ships with Zigbee firmware (`just thread-radio` reports `EZSP`), and
+border router on its dongle ([above](#thread)). A Sonoff Dongle Plus
+MG24, for one, ships with Zigbee firmware (`just thread-radio` reports `EZSP`), and
 the border router fails to start on it with
 `Init() at spinel_driver.cpp:87: Failure`. Once, on lab:
 
@@ -182,5 +181,5 @@ the border router fails to start on it with
 A Thread device then pairs like any Matter device, with _Settings > Devices
 & services > Devices > Add device > Add Matter device_ in the Companion app,
 not Android's own Matter scanner or Google Home, which want a Google border
-router. The Bosch radiator thermostat [+M] pairs this way out of a factory
+router. Bosch's radiator thermostat [+M] pairs this way out of a factory
 reset ([Zigbee](#zigbee) for its Zigbee mode).

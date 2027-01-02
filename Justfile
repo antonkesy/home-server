@@ -219,7 +219,7 @@ pg-collation:
       psql -d "$db" -c "ALTER DATABASE \"$db\" REFRESH COLLATION VERSION"
     done
 
-# Every USB device in settings.nix's usb at its port, at its speed, claimed by a driver
+# Every USB device in private.nix's usb at its port, at its speed, claimed by a driver
 check-usb:
     #!/usr/bin/env bash
     set -euo pipefail

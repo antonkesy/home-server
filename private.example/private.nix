@@ -27,15 +27,75 @@
   # on libera (soju)
   ircNick = "mynick";
 
-  # the thread dongle, by its serial number
-  threadRadio = "/dev/serial/by-id/usb-example-if00-port0";
+  region = {
+    timeZone = "Etc/UTC";
+    locale = "en_US.UTF-8";
+    phoneRegion = "US";
+    # tesseract's names, joined with +
+    ocrLanguages = "eng";
+    # wi-fi regulatory domain, ISO 3166 code
+    wifiCountry = "US";
+  };
+
+  # joined by soju on libera, so every client, gamja included, is in them
+  ircChannels = [ "#example" ];
+
+  # the thread dongle: by its serial number, and what its firmware was built
+  # for
+  thread = {
+    radio = "/dev/serial/by-id/usb-example-if00-port0";
+    baudRate = 115200;
+    flowControl = false;
+  };
+
+  # modules/yass.nix: a substring of the sane device id, and its source
+  scanner = {
+    device = "example";
+    source = "duplex";
+  };
+
+  # `just check-usb`: what is plugged in where (settings.nix)
+  usb = [
+    {
+      name = "example dongle";
+      id = "1234:5678";
+      port = "1-1";
+      speed = 12;
+    }
+  ];
+
+  # pi-hole's allow and deny lists
+  piholeDomains = [
+    {
+      type = "deny";
+      kind = "regex";
+      domain = "(\\.|^)ads\\.example$";
+      comment = "";
+    }
+  ];
+
+  # youtube channels followed from the start (settings.nix, ytdlSub)
+  youtubeShows = {
+    "Example" = {
+      s01_name = "Videos";
+      s01_url = "https://www.youtube.com/@example";
+    };
+  };
 
   # modules/home-assistant-*.nix. <id> is the part every entity of a device
   # starts with, sensor.<id>_battery
   homeAssistant = {
+    # components for single devices, besides the ones in home-assistant.nix
+    integrations = [ ];
+
+    # per kWh, with vat
+    electricityPrice = 0.3;
+
+    person = "person.person";
     vacuum = {
       id = "vacuum";
       name = "Vacuum";
+      map = "image.vacuum_map";
     };
     phone = {
       id = "phone";
@@ -43,69 +103,118 @@
     };
     router = "router";
 
-    # what each one is: modules/home-assistant-entities.nix
-    ids = {
-      person = "person.person";
-      ceilingLamp = "light.ceiling_lamp";
-      globeLight = "light.globe_light";
-      deskPower = "sensor.desk_power";
-      homeLabPower = "sensor.home_lab_power";
-      homeLabEnergy = "sensor.home_lab_energy";
-      balconyDoor = "binary_sensor.balcony_door";
-      connectingDoor = "binary_sensor.connecting_door";
-      airQuality = "sensor.air_quality";
+    lights = [
+      {
+        entity = "light.lamp";
+        name = "Lamp";
+      }
+    ];
+    # the scroll wheel, one entry per setting; the first is for the first
+    # light, and so on
+    wheel = [
+      {
+        clockwise = "sensor.wheel_position_1";
+        counterclockwise = "sensor.wheel_position_2";
+        press = "event.wheel_button_3";
+      }
+    ];
+
+    heating = {
+      radiator = "climate.radiator";
+      temperature = "sensor.radiator_temp";
+      # the radiator pauses while it stands open. id is part of the helper's
+      # and the automation's ids, name of their names
+      pauseDoor = {
+        entity = "binary_sensor.outside_door";
+        id = "outside_door";
+        name = "outside door";
+      };
+    };
+
+    # with a temperature and humidity sensor; the first is the one in the
+    # greeting. id and label are for the dew point's sensor
+    rooms = [
+      {
+        id = "room";
+        name = "Room";
+        label = "Room";
+        temp = "sensor.room_temp";
+        humidity = "sensor.room_humidity";
+      }
+    ];
+
+    # the air monitor: its own verdict on the air, co2 and pm2.5
+    air = {
+      room = "Room";
+      quality = "sensor.air_quality";
       co2 = "sensor.co2";
       pm25 = "sensor.pm25";
-      radiator = "climate.radiator";
-      radiatorTemp = "sensor.radiator_temp";
-      bedroomTemp = "sensor.bedroom_temp";
-      bedroomHumidity = "sensor.bedroom_humidity";
-      kitchenWindow = "binary_sensor.kitchen_window";
-      kitchenDoor = "binary_sensor.kitchen_door";
-      kettlePower = "sensor.kettle_power";
-      kettleEnergy = "sensor.kettle_energy";
-      riceCookerPower = "sensor.rice_cooker_power";
-      riceCookerEnergy = "sensor.rice_cooker_energy";
-      popcornPower = "sensor.popcorn_power";
-      popcornEnergy = "sensor.popcorn_energy";
-      crockPotPower = "sensor.crock_pot_power";
-      crockPotEnergy = "sensor.crock_pot_energy";
-      waterFilterPower = "sensor.water_filter_power";
-      waterFilterEnergy = "sensor.water_filter_energy";
-      kitchenTemp = "sensor.kitchen_temp";
-      kitchenHumidity = "sensor.kitchen_humidity";
-      washingMachinePower = "sensor.washing_machine_power";
-      washingMachineEnergy = "sensor.washing_machine_energy";
-      bathroomAllPower = "sensor.bathroom_all_power";
-      bathroomTemp = "sensor.bathroom_temp";
-      bathroomHumidity = "sensor.bathroom_humidity";
-      bathroomDoor = "binary_sensor.bathroom_door";
-      waterLeak = "binary_sensor.water_leak";
-      frontDoor = "binary_sensor.front_door";
-      entranceTemp = "sensor.entrance_temp";
-      entranceHumidity = "sensor.entrance_humidity";
-      vacuumDockPower = "sensor.vacuum_dock_power";
-      vacuumDockEnergy = "sensor.vacuum_dock_energy";
-      vacuumMap = "image.vacuum_map";
-      # one entry per setting of the wheel
-      bedWheel = [
+    };
+
+    # the ways out: a badge while one is open, and counted in the greeting
+    openings = [
+      {
+        entity = "binary_sensor.outside_door";
+        name = "Outside door";
+      }
+    ];
+    # all of them, for the tiles
+    doors = {
+      outside = [
         {
-          clockwise = "sensor.wheel_position_1";
-          counterclockwise = "sensor.wheel_position_2";
-          press = "event.wheel_button_3";
+          entity = "binary_sensor.outside_door";
+          name = "Outside Door";
         }
+      ];
+      inside = [
         {
-          clockwise = "sensor.wheel_position_4";
-          counterclockwise = "sensor.wheel_position_5";
-          press = "event.wheel_button_6";
-        }
-        {
-          clockwise = "sensor.wheel_position_7";
-          counterclockwise = "sensor.wheel_position_8";
-          press = "event.wheel_button_9";
+          entity = "binary_sensor.inside_door";
+          name = "Inside Door";
         }
       ];
     };
+    # the water leak sensor
+    leak = {
+      entity = "binary_sensor.water_leak";
+      name = "Under the sink";
+    };
+
+    # what draws power, each once. inWall: a plug of its own, plugged into the
+    # wall. a plug that feeds another is listed as what is left of it: less,
+    # the power of `all` without that of `part`
+    consumers = [
+      {
+        name = "Desk";
+        icon = "mdi:desk";
+        less = {
+          id = "desk_rest";
+          label = "Desk rest";
+          all = "sensor.desk_power";
+          part = "sensor.server_power";
+        };
+      }
+      {
+        name = "Server";
+        icon = "mdi:server";
+        power = "sensor.server_power";
+        energy = "sensor.server_energy";
+      }
+      {
+        name = "Appliance";
+        icon = "mdi:power-plug";
+        power = "sensor.appliance_power";
+        energy = "sensor.appliance_energy";
+        inWall = true;
+      }
+    ];
+
+    # automations made in the ui, listed on the maintenance page
+    automations = [
+      {
+        entity = "automation.example";
+        name = "Example";
+      }
+    ];
 
     # the devices on batteries someone has to change
     batteries = [

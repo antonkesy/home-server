@@ -6,10 +6,11 @@
   ...
 }:
 
-# home assistant's start page, a sections dashboard by room. made only of
+# home assistant's start page, a sections dashboard. made only of
 # cards home assistant ships, so nothing extra is loaded in the browser. it is
 # read-only in the ui ("edit dashboard" is greyed out); change it here. the
-# devices' ids are in home-assistant-entities.nix
+# rooms, the devices and their ids are in private.nix
+# (home-assistant-entities.nix)
 
 let
   cfg = config.services.home-assistant;
@@ -75,49 +76,11 @@ let
 
   # the ways out; the doors inside stand open most of the day, so they get no
   # badge and do not count in the greeting
-  openings = [
-    {
-      entity = e.balconyDoor;
-      name = "Balcony door";
-    }
-    {
-      entity = e.kitchenWindow;
-      name = "Kitchen window";
-    }
-    {
-      entity = e.frontDoor;
-      name = "Front door";
-    }
-  ];
+  inherit (e) openings;
 
-  # one entry per room with a temperature and humidity sensor, for the tiles
-  # and the graphs
-  rooms = [
-    {
-      name = "Living & Bedroom";
-      temp = e.bedroomTemp;
-      humidity = e.bedroomHumidity;
-      dewPoint = e.bedroomDewPoint;
-    }
-    {
-      name = "Kitchen";
-      temp = e.kitchenTemp;
-      humidity = e.kitchenHumidity;
-      dewPoint = e.kitchenDewPoint;
-    }
-    {
-      name = "Bathroom";
-      temp = e.bathroomTemp;
-      humidity = e.bathroomHumidity;
-      dewPoint = e.bathroomDewPoint;
-    }
-    {
-      name = "Entrance";
-      temp = e.entranceTemp;
-      humidity = e.entranceHumidity;
-      dewPoint = e.entranceDewPoint;
-    }
-  ];
+  # the rooms with a temperature and humidity sensor, for the tiles and the
+  # graphs; the first is "inside" in the greeting
+  rooms = map (r: r // { dewPoint = "sensor.${r.id}_dew_point"; }) e.rooms;
   roomGraph = title: key: {
     type = "history-graph";
     inherit title;
@@ -180,7 +143,7 @@ let
       lib.concatMapStringsSep ", " (o: "'${o.entity}'") openings
     } ] | select('is_state', 'on') | list | count -%}
     ## {{ 'Good morning' if 5 <= h < 12 else 'Good afternoon' if 12 <= h < 18 else 'Good evening' if 18 <= h < 23 else 'Good night' }}, {{ name }}
-    {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside, {{ states('${e.bedroomTemp}') | float(0) | round(1) }} °C inside. {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }}, {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
+    {{ state_attr('${e.weather}', 'temperature') | float(0) | round(0) | int }} °C and {{ states('${e.weather}') | replace('-', ' ') | replace('partlycloudy', 'partly cloudy') }} outside, {{ states('${(builtins.head rooms).temp}') | float(0) | round(1) }} °C inside. {{ 'No lights on' if lights == 0 else (lights ~ ' light' ~ ('s' if lights > 1 else ''') ~ ' on') }}, {{ 'everything closed' if open == 0 else (open ~ ' window' ~ ('s' if open > 1 else ''') ~ ' or door open') }}.
   '';
 
   # by what things do rather than by room
@@ -240,21 +203,21 @@ let
     ++ [
       {
         type = "entity";
-        entity = e.waterLeak;
+        entity = e.leak.entity;
         name = "Water leak";
         color = "red";
-        visibility = onlyWhen "on" e.waterLeak;
+        visibility = onlyWhen "on" e.leak.entity;
       }
       {
         type = "entity";
-        entity = e.co2;
+        entity = e.air.co2;
         name = "Time to air";
         icon = "mdi:window-open-variant";
         color = "orange";
         visibility = [
           {
             condition = "state";
-            entity = e.airQuality;
+            entity = e.air.quality;
             state = badAir;
           }
         ];
@@ -338,9 +301,8 @@ let
         type = "grid";
         cards = [
           (heading "Lights" "mdi:lightbulb-group" [ ])
-          (tile e.ceilingLamp "Ceiling Lamp" { features = brightness; })
-          (tile e.globeLight "Globe Light" { features = brightness; })
-        ];
+        ]
+        ++ map (l: tile l.entity l.name { features = brightness; }) e.lights;
       }
 
       {
@@ -414,8 +376,8 @@ let
               }
             ];
           }
-          # off for the open balcony door (home-assistant-automations.nix)
-          (tile e.radiatorPaused "Off for the balcony door" {
+          # off for the open door (home-assistant-automations.nix)
+          (tile e.radiatorPaused "Off for the ${e.pauseDoor.name}" {
             color = "orange";
             visibility = onlyWhen "on" e.radiatorPaused;
           })
@@ -442,9 +404,9 @@ let
         ++ map (r: tile r.humidity r.name { }) rooms
         ++ [
           (subheading "Air")
-          (tile e.airQuality "Air quality" { })
-          (tile e.co2 "CO₂" { features = trend; })
-          (tile e.pm25 "PM2.5" { })
+          (tile e.air.quality "Air quality" { })
+          (tile e.air.co2 "CO₂" { features = trend; })
+          (tile e.air.pm25 "PM2.5" { })
         ];
       }
 
@@ -452,20 +414,18 @@ let
         type = "grid";
         cards = [
           (heading "Doors & windows" "mdi:door" [ ])
-          (tile e.frontDoor "Front Door" { })
-          (tile e.balconyDoor "Balcony Door" { })
-          (tile e.kitchenWindow "Kitchen Window" { })
-          (subheading "Inside")
-          (tile e.connectingDoor "Connecting Door" { })
-          (tile e.kitchenDoor "Kitchen Door" { })
-          (tile e.bathroomDoor "Bathroom Door" { })
+        ]
+        ++ map (d: tile d.entity d.name { }) e.doors.outside
+        ++ [ (subheading "Inside") ]
+        ++ map (d: tile d.entity d.name { }) e.doors.inside
+        ++ [
           (subheading "Water")
-          (tile e.waterLeak "Under the bathroom sink" { })
+          (tile e.leak.entity e.leak.name { })
         ];
       }
 
-      # the plugs' switches are left out on purpose: a tap would cut a wash,
-      # or the home lab
+      # the plugs' switches are left out on purpose: a tap would cut
+      # off whatever runs on them
       {
         type = "grid";
         cards = [
@@ -502,8 +462,8 @@ let
             hours_to_show = 24;
             entities = [
               {
-                entity = e.co2;
-                name = "Living & Bedroom";
+                entity = e.air.co2;
+                name = e.air.room;
               }
             ];
           }
@@ -658,12 +618,23 @@ let
         type = "grid";
         cards = [
           (heading "Automations" "mdi:robot" [ ])
-          (tile "automation.toggle_living_room_light" "Room switch → Ceiling Lamp" { })
-          (tile "automation.globe_light_toggle" "Room switch → Globe Light" { })
-          (tile "automation.radiator_off_while_balcony_door_open" "Balcony door → Radiator off & on" { })
+        ]
+        # the ones made in the ui
+        ++ map (a: tile a.entity a.name { }) private.automations
+        ++ [
+          (tile "automation.radiator_off_while_${e.pauseDoor.id}_open"
+            "${lib.toSentenceCase e.pauseDoor.name} → Radiator off & on"
+            { }
+          )
           (tile "automation.heating_schedule" "Heating schedule" { })
-          (tile "automation.bed_wheel_setting_1_ceiling_lamp" "Bed wheel 1 → Ceiling Lamp" { })
-          (tile "automation.bed_wheel_setting_2_globe_light" "Bed wheel 2 → Globe Light" { })
+        ]
+        ++ lib.imap1 (
+          i: l:
+          tile "automation.bed_wheel_setting_${toString i}_${
+            lib.replaceStrings [ " " ] [ "_" ] (lib.toLower l.name)
+          }" "Bed wheel ${toString i} → ${l.name}" { }
+        ) e.lights
+        ++ [
           (subheading "Sun")
           (tile "sensor.sun_next_rising" "Sunrise" { })
           (tile "sensor.sun_next_setting" "Sunset" { })

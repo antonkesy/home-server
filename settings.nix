@@ -1,7 +1,7 @@
 # every site-specific value; modules take it as `settings`. what is personal
-# (names, addresses, ids) is not in the repo but in `private`, which is
-# /var/lib/home-server/private.nix on lab; private.example/private.nix is its
-# template
+# (names, addresses, the home, the hardware) is not in the repo but in
+# `private`, which is /var/lib/home-server/private.nix on lab;
+# private.example/private.nix is its template
 { private }:
 
 let
@@ -18,13 +18,15 @@ in
 
   inherit (private) git;
 
-  timeZone = "Europe/Berlin";
-  locale = "en_US.UTF-8";
-  phoneRegion = "DE";
-  ocrLanguages = "deu+eng";
+  inherit (private.region)
+    timeZone
+    locale
+    phoneRegion
+    ocrLanguages
+    ;
 
   lan = {
-    # address reservation on the TP-Link BE550, held by the wi-fi card's MAC
+    # address reservation on the router, held by the wi-fi card's MAC
     inherit (private.lan) address subnet router;
     # the router hands out no domain; home.arpa is the one reserved for home
     # networks (RFC 8375), so it never shadows a public name
@@ -36,7 +38,7 @@ in
   wifi = {
     ssid = private.wifiSsid;
     # regulatory domain, ISO 3166 code
-    country = "DE";
+    country = private.region.wifiCountry;
   };
 
   # modules/proxy.nix: every web ui at https://<subdomain>.<domain>, one
@@ -74,7 +76,7 @@ in
     "1.0.0.1"
   ];
 
-  # mdadm RAID1 mirror over the two 4 TB disks, ext4 labelled `storage`
+  # mdadm RAID1 mirror over two disks, ext4 labelled `storage`
   storage = {
     root = storageRoot;
     # the array is found by filesystem label, not by uuid
@@ -98,7 +100,7 @@ in
       "Backups"
       "Games"
     ];
-    # first saturday; a read-check of 3.6 T runs for hours at low priority
+    # first saturday; a read-check of the array runs for hours at low priority
     scrubOnCalendar = "Sat *-*-1..7 03:00";
   };
 
@@ -224,27 +226,20 @@ in
     # playlist below claims; s02 and up are playlists; s00 is specials.
     # the whole history is downloaded on the first run. a /show/VL<id> link
     # from youtube is the playlist <id>
-    initialShows = {
-      "coldmirror" = {
-        s01_name = "Videos";
-        s01_url = "https://www.youtube.com/@coldmirror";
-        s02_name = "5 Minuten Harry Podcast";
-        s02_url = "https://www.youtube.com/playlist?list=PLDvBqWb1UAGeEt9n6vFH_zdGw65Obf3sH";
-      };
-    };
+    initialShows = private.youtubeShows;
   };
 
-  # modules/yass.nix: scanning from the browser, on the epson DS-530 II.
+  # modules/yass.nix: scanning from the browser.
   # no login, so LAN and tailnet only. a finished scan is downloaded, or
   # saved straight into paperless's consume folder
   yass = {
-    # a substring of the sane device id, epsonds:libusb:<bus>:<device>; the
+    # a substring of the sane device id, <backend>:libusb:<bus>:<device>; the
     # number changes on every replug
-    device = "epsonds";
-    # the DS-530 II feeds sheets only and reads both sides in one pass; blank
+    device = private.scanner.device;
+    # duplex where the scanner reads both sides in one pass; blank
     # backs are dropped by the blank page detection. each browser can still
     # pick another source, and remembers it
-    source = "duplex";
+    source = private.scanner.source;
   };
 
   # modules/microbin.nix: text and small files, passed between machines. no
@@ -283,7 +278,7 @@ in
     repoJobsAt = "08:00";
     # modules/forgejo.nix: actions jobs in podman containers on lab
     runner = {
-      # jobs at once; lab is four cores, and serves everything else too
+      # jobs at once; lab serves everything else too
       capacity = 1;
       # <label a workflow's runs-on names>:docker://<image>. ubuntu-latest is
       # the image act runs github's workflows in; the others are plain node,
@@ -309,25 +304,20 @@ in
         addr = "ircs://irc.libera.chat:6697";
         nick = private.ircNick;
         # joined by soju, so every client, gamja included, is in them
-        channels = [
-          "#handbrake"
-          "#handbrake-dev"
-        ];
+        channels = private.ircChannels;
       }
     ];
   };
 
-  # modules/thread.nix: the thread border router, on the sonoff dongle plus
-  # mg24 (usb). it has to run the openthread rcp firmware; `just thread-radio`
+  # modules/thread.nix: the thread border router, on a usb
+  # dongle. it has to run the openthread rcp firmware; `just thread-radio`
   # says which firmware it has, and at which baud rate
   thread = {
     # by serial number: the zigbee dongle has the same usb id
-    radio = private.threadRadio;
-    # what the firmware was built for, as its file name says: sonoff's
-    # openthread rcp 2.7.2.0 (nerivec's silabs-firmware-builder), at
-    # 460800 with software flow control, so no rts/cts
-    baudRate = 460800;
-    flowControl = false;
+    inherit (private.thread) radio;
+    # what the firmware was built for, as its file name says; flowControl is
+    # hardware flow control, rts/cts, so false for software flow control
+    inherit (private.thread) baudRate flowControl;
     # lab's link to the LAN (modules/wifi.nix), where the mesh's routes are
     # advertised
     backbone = "wlo1";
@@ -339,56 +329,7 @@ in
   # driver = false for a device only userspace talks to; otherwise a kernel
   # driver has to have claimed it. a device not listed here is printed by the
   # check, with all three
-  usb = [
-    # the array's enclosure: a hub on 2-2 with one bridge per disk behind it
-    {
-      name = "storage bridge 1";
-      id = "174c:235c";
-      port = "2-2.1";
-      speed = 10000;
-    }
-    {
-      name = "storage bridge 2";
-      id = "174c:235c";
-      port = "2-2.2";
-      speed = 10000;
-    }
-    {
-      name = "zigbee dongle";
-      id = "10c4:ea60";
-      port = "3-1";
-      speed = 12;
-    }
-    # thread, for the border router (thread.radio)
-    {
-      name = "thread dongle";
-      id = "10c4:ea60";
-      port = "3-2";
-      speed = 12;
-    }
-    {
-      name = "bluetooth dongle";
-      id = "2357:0604";
-      port = "3-7";
-      speed = 12;
-    }
-    # the mainboard's own, on an internal header
-    {
-      name = "onboard bluetooth";
-      id = "8087:0033";
-      port = "3-10";
-      speed = 12;
-    }
-    # the scanner (modules/yass.nix). sane opens it through libusb while it
-    # scans, so no kernel driver ever binds it
-    {
-      name = "scanner";
-      id = "04b8:0182";
-      port = "4-3";
-      speed = 5000;
-      driver = false;
-    }
-  ];
+  inherit (private) usb;
 
   # `just backup`, `just restore`
   backup = {
@@ -414,31 +355,12 @@ in
     keep.monthly = 6;
   };
 
-  # the devices' ids (modules/home-assistant-entities.nix)
+  # the rooms, the devices and their ids (modules/home-assistant-entities.nix)
   inherit (private) homeAssistant;
 
   # pi-hole domain lists, applied on every boot (modules/pihole.nix);
   # an entry removed here stays until deleted in the web UI
-  pihole.domains = [
-    {
-      type = "allow";
-      kind = "regex";
-      domain = "(\\.|^)video-stats\\.l\\.google\\.com$";
-      comment = "ReVanced YT History";
-    }
-    {
-      type = "allow";
-      kind = "regex";
-      domain = "(\\.|^)s\\.youtube\\.com$";
-      comment = "ReVanced YT History";
-    }
-    {
-      type = "deny";
-      kind = "regex";
-      domain = "(\\.|^)instagram\\.com$";
-      comment = "";
-    }
-  ];
+  pihole.domains = private.piholeDomains;
 
   # all opened in the firewall; the web ones are also behind the proxy
   ports = {

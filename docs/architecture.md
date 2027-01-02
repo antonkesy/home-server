@@ -4,29 +4,29 @@
 
 ```mermaid
 flowchart LR
-  router["TP-Link BE550<br>192.0.2.1<br>reserved address"] -. "Wi-Fi" .- nic["wlan<br>wpa_supplicant"]
+  router["router<br>192.0.2.1<br>reserved address"] -. "Wi-Fi" .- nic["wlan<br>wpa_supplicant"]
 
   subgraph lab["lab - 192.0.2.29"]
     nic
 
-    subgraph nvme["nvme0n1 - 512 GB SSD"]
-      p1["p1 - 1 GB vfat<br>/boot"]
-      p2["p2 - 476 GB ext4<br>/ and /nix/store"]
+    subgraph nvme["nvme0n1 - SSD"]
+      p1["p1 - vfat<br>/boot"]
+      p2["p2 - ext4<br>/ and /nix/store"]
     end
 
-    subgraph disks["2 x WD Red WD40EFRX - 4 TB each"]
+    subgraph disks["2 disks"]
       sda["sda1 - GPT type FD00"]
       sdb["sdb1 - GPT type FD00"]
     end
 
     md["/dev/md/storage<br>mdadm RAID1<br>homehost lab"]
-    ext4["ext4 label storage<br>/mnt/storage<br>3.6 TB usable"]
+    ext4["ext4 label storage<br>/mnt/storage"]
 
     subgraph periph["peripherals"]
       igpu["Intel iGPU<br>QSV transcoding"]
       ble["Bluetooth<br>BLE for Home Assistant"]
-      zram["zram 7.6 GB swap<br>no swap partition"]
-      scn["Epson DS-530 II<br>USB 3, sane epsonds"]
+      zram["zram swap<br>no swap partition"]
+      scn["scanner<br>USB, sane"]
     end
   end
 
@@ -67,7 +67,7 @@ flowchart TD
     mts["matter-server<br>:5353, :5540/udp<br>websocket :5580 local only"]
   end
 
-  otb["otbr-agent<br>wpan0 on the MG24 dongle<br>REST :8081 local only"]
+  otb["otbr-agent<br>wpan0 on a USB dongle<br>REST :8081 local only"]
   fjr["forgejo-runner<br>jobs in podman"]
 
   yts["ytdl-sub-youtube.timer<br>08:00"]
@@ -121,7 +121,7 @@ flowchart TD
   imb --> pho
   plb --> doc
   ysb --> doc & st
-  ysb --> scanner["DS-530 II<br>USB"]
+  ysb --> scanner["scanner<br>USB"]
   plb --> st
   tb["lab-backup.timer<br>Sun 05:30"] --> bak
 ```
@@ -142,8 +142,10 @@ timezone. The modules only read them.
 ## Private settings
 
 The repo is public, so what is personal is not in it: the domain, email, LAN
-addresses, Wi-Fi name, IRC nick and the devices' ids in Home Assistant are in
-`private.nix`, which `settings.nix` reads, next to the machine's
+addresses, region, Wi-Fi name, IRC nick and channels, followed YouTube
+channels, DNS lists, the hardware on USB, and the home itself as Home
+Assistant knows it (rooms, doors, lights, plugs, their ids, the electricity
+price) are in `private.nix`, which `settings.nix` reads, next to the machine's
 `hardware-configuration.nix`. Both are in `/var/lib/home-server` on lab, and
 in the weekly backup. The docs write `home.example` and `192.0.2.x` instead.
 

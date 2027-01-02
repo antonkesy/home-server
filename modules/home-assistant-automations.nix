@@ -21,6 +21,7 @@ let
     heatingAway
     nightAt
     morningAt
+    pauseDoor
     ;
 
   radiatorIs = state: {
@@ -38,7 +39,7 @@ let
   # while someone is home by day, the night one at night and the away one
   # while nobody is home, night or day. the three temperatures and the two
   # times are all on the dashboard. only the target is set, never the mode:
-  # off stays off (as for the balcony door below)
+  # off stays off (as for the open door below)
   # away is the away switch on, or the person in any state but home, a zone
   # other than home too; unknown, as right after a restart, counts as home.
   # the night may also begin after midnight, before the morning; both at the
@@ -61,28 +62,25 @@ let
     mode = "slider";
   };
 
-  # the bed wheel: a setting per light. turned, it changes the light's
+  # the scroll wheel by the bed: a setting per light, in the order of both
+  # lists. each setting is three buttons to matter: turned one way, the other
+  # way, and pressed. a press comes as an event, multi_press_<n> with n the
+  # clicks. a turn is read from the buttons' current position sensors
+  # (disabled until enabled, below): each goes to 1 as the turn starts and
+  # again every half second while it lasts. the turn's own event, the steps
+  # counted once it stops, comes late and is dropped above 8 steps.
+  # turned, it changes the light's
   # brightness, a step at the start of a turn and one every half second
   # while it goes on, however fast; a click toggles the light, once the time
-  # for a second click has passed. setting 3 is free
-  wheelLights = [
-    {
-      light = e.ceilingLamp;
-      name = "Ceiling Lamp";
-    }
-    {
-      light = e.globeLight;
-      name = "Globe Light";
-    }
-  ];
+  # for a second click has passed. a setting without a light is free
   # per step, in percent
   brightnessStep = 10;
 
   wheelSetting =
     n:
-    { light, name }:
+    { entity, name }:
     let
-      wheel = builtins.elemAt e.bedWheel (n - 1);
+      wheel = builtins.elemAt e.wheel (n - 1);
       # a click, or a double click, which the wheel only counts as one when
       # quick; slower, it comes as two clicks
       pressed = {
@@ -140,7 +138,7 @@ let
               sequence = [
                 {
                   action = "light.toggle";
-                  target.entity_id = light;
+                  target.entity_id = entity;
                 }
               ];
             }
@@ -151,7 +149,7 @@ let
               sequence = [
                 {
                   action = "light.turn_on";
-                  target.entity_id = light;
+                  target.entity_id = entity;
                   data.brightness_step_pct = "{{ (1 if trigger.id == 'clockwise' else -1) * ${toString brightnessStep} }}";
                 }
               ];
@@ -167,7 +165,7 @@ let
   wheelSensors = builtins.concatMap (w: [
     w.clockwise
     w.counterclockwise
-  ]) (lib.take (builtins.length wheelLights) e.bedWheel);
+  ]) (lib.take (builtins.length e.lights) e.wheel);
   enableWheelSensors = pkgs.writeShellScript "hass-enable-wheel-sensors" ''
     f="${cfg.configDir}/.storage/core.entity_registry"
     [ -s "$f" ] || exit 0
@@ -183,12 +181,12 @@ in
   '';
 
   services.home-assistant.config = {
-    # on while the radiator is off because the balcony door stands open; it
+    # on while the radiator is off because its door stands open; it
     # lasts a restart (no initial value), so the door closed after one still
     # turns the radiator back on
     input_boolean = {
-      radiator_off_balcony_door = {
-        name = "Radiator off for balcony door";
+      "radiator_off_${pauseDoor.id}" = {
+        name = "Radiator off for ${pauseDoor.name}";
         icon = "mdi:radiator-off";
       };
       # away by hand, for when the phone stays home or reports nothing; no
@@ -293,12 +291,12 @@ in
       }
 
       {
-        # the radiator heats the balcony otherwise. only when it was already
+        # the radiator heats the outside otherwise. only when it was already
         # heating as the door opened: turned on while the door stands open,
         # it is left alone. on again when the door closes, but only if this
         # turned it off and nobody has turned it on since
-        id = "radiator_off_balcony_door_open";
-        alias = "Radiator off while balcony door open";
+        id = "radiator_off_${pauseDoor.id}_open";
+        alias = "Radiator off while ${pauseDoor.name} open";
         # the door closed within the minute cancels the waiting run; opened
         # again, the minute starts over
         mode = "restart";
@@ -306,7 +304,7 @@ in
           {
             id = "opened";
             trigger = "state";
-            entity_id = e.balconyDoor;
+            entity_id = pauseDoor.entity;
             # not from unavailable, as after a restart
             from = "off";
             to = "on";
@@ -316,7 +314,7 @@ in
             # unavailable
             id = "closed";
             trigger = "state";
-            entity_id = e.balconyDoor;
+            entity_id = pauseDoor.entity;
             to = "off";
           }
         ];
@@ -370,8 +368,8 @@ in
         ];
       }
     ]
-    ++ builtins.genList (i: wheelSetting (i + 1) (builtins.elemAt wheelLights i)) (
-      builtins.length wheelLights
+    ++ builtins.genList (i: wheelSetting (i + 1) (builtins.elemAt e.lights i)) (
+      builtins.length e.lights
     );
   };
 }

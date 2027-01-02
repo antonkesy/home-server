@@ -2,7 +2,7 @@
 
 ## Storage
 
-Storage (`modules/storage.nix`): two 4 TB disks as one mdadm RAID1
+Storage (`modules/storage.nix`): two disks as one mdadm RAID1
 mirror, ext4 at `/mnt/storage`, directories from `storage.dirs`. Assembly is
 by homehost and the mount is by filesystem label, so no disk, UUID or
 `/dev/mdN` appears in the repo and the config holds before the array exists:
@@ -34,7 +34,7 @@ pointed at `/mnt/storage/{Movies,Music,Shows,YouTube}` by hand in its dashboard.
 ## Disks asleep
 
 Everything runs all the time and answers immediately. The power saving sits
-one level down instead: the two 4 TB disks park after 30 idle minutes
+one level down instead: the two disks park after 30 idle minutes
 (`storage.standbyMinutes`), which is worth about 6 W against the ~1 W the
 idle services cost. Only the SSD stays awake, and Pi-hole - the one service
 that runs constantly - lives entirely on it, so DNS never waits for a disk.

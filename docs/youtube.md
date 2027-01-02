@@ -55,11 +55,11 @@ edit it through Nextcloud (`YouTube` share) or on the server, no rebuild.
 08:00. One entry per show, one season per URL:
 
 ```yaml
-coldmirror:
+Example:
   s01_name: Videos # the channel: every upload no later season claims
-  s01_url: https://www.youtube.com/@coldmirror
-  s02_name: 5 Minuten Harry Podcast # a playlist
-  s02_url: https://www.youtube.com/playlist?list=PLDvBqWb1UAGeEt9n6vFH_zdGw65Obf3sH
+  s01_url: https://www.youtube.com/@example
+  s02_name: A podcast # a playlist
+  s02_url: https://www.youtube.com/playlist?list=PL...
 ```
 
 - The show name is the folder and the Jellyfin title. Episodes are numbered

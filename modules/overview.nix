@@ -74,7 +74,7 @@ let
         {
           key = "yass";
           name = "YASS";
-          about = "Scan on the DS-530 II, save into Paperless";
+          about = "Scan paper, save into Paperless";
           color = "#b0569a";
         }
         {
@@ -123,7 +123,7 @@ let
         {
           key = "zigbee";
           name = "Zigbee";
-          about = "Zigbee devices, through the Sonoff dongle";
+          about = "Zigbee devices, through a USB dongle";
           color = "#c9952b";
           # zha, inside home assistant (modules/home-assistant.nix)
           href = "https://${fqdn "homeAssistant"}/config/integrations/integration/zha";
@@ -132,7 +132,7 @@ let
         {
           key = "thread";
           name = "Thread";
-          about = "Thread devices, through the Sonoff MG24";
+          about = "Thread devices, through a USB dongle";
           color = "#3c8d7a";
           # the border router has no ui of its own (modules/thread.nix)
           href = "https://${fqdn "homeAssistant"}/config/thread";

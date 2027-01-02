@@ -80,7 +80,7 @@ A new disk, or one with something else on it, only from the terminal:
 disk, not one of the array's (on USB too) and has nothing mounted, shows its
 model, serial, size and what is on it, and **erases** it only once
 `offsite-a` is typed; then it formats it ext4 labelled `offsite-a` and starts
-the backup, the first time all of the array, about 1.5 TB, some hours. With
+the backup, the first time all of the array, some hours. With
 two such disks plugged in it lists them and wants the device too:
 `just backup-offsite offsite-a /dev/sdX`. The page shows a disk like that and
 the command, but has no button for it. A disk more is a name more in

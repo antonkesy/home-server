@@ -159,13 +159,13 @@ the secret key.
 ## YASS
 
 YASS (`modules/yass.nix`, from
-[antonkesy/YASS](https://github.com/antonkesy/YASS)) runs the Epson DS-530 II
+[antonkesy/YASS](https://github.com/antonkesy/YASS)) runs the scanner
 from the browser: _Scan_, fix up the pages, then _Save as…_ downloads the
 PDF, or _Save to server_ drops it into Paperless's `consume/`, where it is
 picked up like any other scan. _Save to server_ is off in every browser until
 it is switched on in that browser's Settings. The scanner is found through
-sane's `epsonds` backend (`yass.device`); `scanimage -L` on lab lists it, and
-`just check-usb` expects it on `4-3` at USB 3 speed with no kernel driver,
+sane (`scanner.device` in `private.nix`); `scanimage -L` on lab lists it, and
+`just check-usb` expects it on its port with no kernel driver,
 since sane talks to it over libusb. Scans in progress are kept in
 `/var/lib/yass/sessions` for 24 hours. There is no login: anyone on the LAN
 or the tailnet can scan, see and delete scans.

@@ -49,29 +49,32 @@ in
   services.home-assistant = {
     enable = true;
     # upstream's defaults, plus matter (modules/matter.nix), the thread border
-    # router and thread's own panel (modules/thread.nix), roborock (the
-    # vacuum, through the roborock cloud account), upnp (the router, found by
-    # ssdp; without it the discovery fails on a missing module), govee_ble and
-    # ibeacon (bluetooth devices nearby, the same failure), pi_hole (its
-    # numbers and its switch, modules/pihole.nix), and zha. an
+    # router and thread's own panel (modules/thread.nix), upnp (the router, found by
+    # ssdp; without it the discovery fails on a missing module), ibeacon
+    # (bluetooth devices nearby, the same failure), pi_hole (its numbers and
+    # its switch, modules/pihole.nix), zha, and in private.nix the ones for
+    # single devices, such as the vacuum's cloud. an
     # integration added in the ui only loads when its component is built in;
     # without it the config flow fails with "invalid handler specified".
-    # zha also gets the unit access to the serial ports (the sonoff dongle in
+    # zha also gets the unit access to the serial ports (the dongle in
     # settings.usb); its network lives in zigbee.db, which lab-backup snapshots
     extraComponents = [
       "default_config"
       "met"
-      "esphome"
-      "govee_ble"
-      "ibeacon"
-      "matter"
-      "otbr"
-      "pi_hole"
-      "roborock"
-      "thread"
-      "upnp"
-      "zha"
-    ];
+    ]
+    ++ builtins.sort builtins.lessThan (
+      [
+        "esphome"
+        "ibeacon"
+        "matter"
+        "otbr"
+        "pi_hole"
+        "thread"
+        "upnp"
+        "zha"
+      ]
+      ++ settings.homeAssistant.integrations
+    );
     config = {
       default_config = { };
       # celsius, and km, kg, l with it; read on every start, over what the ui

@@ -21,7 +21,7 @@ below, with a dot for whether each one answers.
 | [Forgejo](https://git.home.example)               | git repositories, issues and CI                 |
 | [Nextcloud](https://cloud.home.example)           | every folder on the disks, from anywhere        |
 | [Paperless-ngx](https://paperless.home.example)   | scanned documents, searchable                   |
-| [YASS](https://scan.home.example)                 | scan on the Epson, straight into Paperless      |
+| [YASS](https://scan.home.example)                 | scan paper, straight into Paperless             |
 | [MicroBin](https://paste.home.example)            | text and small files between machines           |
 | [ConvertX](https://convert.home.example)          | images, video, documents into another format    |
 | [MusicGrabber](https://music.home.example)        | search a song, download it into the library     |
@@ -39,7 +39,7 @@ is open to the internet. Ports, logins and apps per service are in
 
 - **An SSD for the system, a mirror for the data.** The services and their
   databases live on the SSD. Media, photos, documents and backups live on
-  two 4 TB disks that mirror each other, so one can die without losing
+  two disks that mirror each other, so one can die without losing
   anything.
 - **Quiet when idle.** The disks go to sleep after 30 minutes and only wake
   when something on them is opened, or for the morning jobs at 08:00. The

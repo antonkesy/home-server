@@ -54,8 +54,8 @@ rejects it until `just acme-token` has run.
   instead, one connection per network, and as `ak/libera@<device>` gets
   its own backlog per device.
 
-soju joins the channels listed under `soju.networks` in `settings.nix`
-(`#handbrake`, `#handbrake-dev`) itself, so every client finds them there.
+soju joins the channels listed under `ircChannels` in `private.nix`
+itself, so every client finds them there.
 `/join #channel` from any client and soju stays in it, also while every
 client is closed; the next connect replays what was said. `/part` leaves for
 good, `/part #channel detach` keeps it joined but out of the client's list.
