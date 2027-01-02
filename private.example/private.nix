@@ -13,6 +13,10 @@
     email = "me@home.example";
   };
 
+  # public keys that log in to lab, one line each as in ~/.ssh/<key>.pub;
+  # `just ssh-key` prints a workstation's
+  sshKeys = [ ];
+
   # every web ui is at https://<subdomain>.<domain>
   domain = "home.example";
 

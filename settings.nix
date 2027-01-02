@@ -13,6 +13,8 @@ in
   # primary account; owns the storage tree
   user = "ak";
   group = "lab";
+  # public keys that log in as `user`
+  inherit (private) sshKeys;
   # the login for the services that want an email (immich, bookorbit)
   inherit (private) adminEmail;
 

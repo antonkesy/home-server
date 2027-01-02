@@ -96,8 +96,8 @@ rollback:
 status:
     sudo systemctl status --no-pager -n 0 gen-secrets.service mnt-storage.mount storage-dirs.service home-assistant.service matter-server.service otbr-agent.service thread-onlink-route.service jellyfin.service audiobookshelf.service nginx.service nextcloud-setup.service nextcloud-media-watch.service imaginary.service paperless-storage-dirs.service paperless-web.service paperless-consumer.service paperless-scheduler.service paperless-task-queue.service immich-server.service immich-machine-learning.service immich-setup.service tailscaled.service wpa_supplicant.service wifi-watchdog.service podman-pihole.service podman-musicgrabber.service podman-metube.service podman-bookorbit.service bookorbit-setup.service forgejo.service forgejo-setup.service forgejo-runner-lab.service uptime-kuma.service uptime-kuma-setup.service podman-speedtest-tracker.service microbin.service convertx.service soju.service soju-setup.service yass.service pihole-domains.service "acme-renew-$(nix eval --raw {{ settings }} domain).timer" lab-backup.timer ytdl-sub-youtube.timer nextcloud-preview-pregenerate.timer nextcloud-preview-generate.timer || true
 
-# Run on a workstation: a key for lab, its `Host` entry here, the key in authorized_keys and on lab (asks lab's password once)
-ssh-key:
+# Run on a workstation, after private-pull: a key for lab, its `Host` entry here, the key on lab (asks lab's password once); prints the line for private.nix
+ssh-key: _private
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{ justfile_directory() }}"
@@ -111,14 +111,11 @@ ssh-key:
         "$(nix eval --raw {{ settings }} user)" "$host" >> ~/.ssh/config
       chmod 600 ~/.ssh/config
     fi
-    # modules/users.nix reads it; the flake only sees tracked files
-    pub=$(cat "$key.pub")
-    grep -qxF "$pub" authorized_keys || echo "$pub" >> authorized_keys
-    git add authorized_keys
     # into ~/.ssh/authorized_keys on lab, so it works before the next rebuild
     ssh-copy-id -i "$key.pub" "$host"
     ssh -o BatchMode=yes "$host" true
-    echo "key login works; commit authorized_keys and rebuild, then PasswordAuthentication = false in modules/ssh.nix"
+    echo "key login works; to keep it across a reinstall, add to sshKeys in {{ lab_private }}/private.nix on $host, then just switch there:"
+    echo "  \"$(cat "$key.pub")\""
 
 # Join the tailnet (opens a login URL); re-run after a restore
 tailscale-up:

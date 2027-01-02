@@ -143,7 +143,7 @@ timezone. The modules only read them.
 
 The repo is public, so what is personal is not in it: the domain, email, LAN
 addresses, region, Wi-Fi name, IRC nick and channels, followed YouTube
-channels, DNS lists, the hardware on USB, and the home itself as Home
+channels, DNS lists, the SSH keys that log in, the hardware on USB, and the home itself as Home
 Assistant knows it (rooms, doors, lights, plugs, their ids, the electricity
 price) are in `private.nix`, which `settings.nix` reads, next to the machine's
 `hardware-configuration.nix`. Both are in `/var/lib/home-server` on lab, and

@@ -11,9 +11,9 @@
       "wheel"
       settings.group
     ];
-    # `just ssh-key` adds one from a workstation; verify login, then
+    # `just ssh-key` on a workstation makes one; verify login, then
     # PasswordAuthentication = false in ssh.nix
-    openssh.authorizedKeys.keyFiles = [ ../authorized_keys ];
+    openssh.authorizedKeys.keys = settings.sshKeys;
   };
 
   # wheel's sudo asks no password; with the password ssh login still on, that
