@@ -124,7 +124,8 @@ rec {
   pihole = "switch.pi_hole";
 
   vacuum = "vacuum.${private.vacuum.id}";
-  # the dock's plug, in the bedroom
+  # the dock's plug, in the bedroom; the router is on it too, so its power is
+  # both together, and switched off it takes the network with it
   vacuumDockPower = ids.vacuumDockPower;
   vacuumDockEnergy = ids.vacuumDockEnergy;
   vacuumMap = ids.vacuumMap;
@@ -199,7 +200,7 @@ rec {
       power = vacuumDockPower;
       inWall = true;
       energy = vacuumDockEnergy;
-      name = "${private.vacuum.name}'s Dock";
+      name = "${private.vacuum.name}'s Dock & Router";
       icon = "mdi:robot-vacuum";
     }
   ];
