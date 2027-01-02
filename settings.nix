@@ -147,7 +147,7 @@ in
     # where jellyfin and nextcloud already look
     dir = "${storageRoot}/Music";
     # pinned; bump by hand. fully qualified: podman has no search registries
-    image = "docker.io/g33kphr33k/musicgrabber:4.7.3";
+    image = "docker.io/g33kphr33k/musicgrabber:4.8.2";
   };
 
   # modules/metube.nix: one video, playlist or channel at a time, pasted into
@@ -157,7 +157,7 @@ in
     # playlist or channel gets a folder of its own underneath
     dir = "${storageRoot}/YouTube/Downloads";
     # pinned; bump by hand. upstream tags every yt-dlp release by date
-    image = "ghcr.io/alexta69/metube:2026.12.17";
+    image = "ghcr.io/alexta69/metube:2026.12.25";
   };
 
   # modules/speedtest-tracker.nix: lab's internet speed over time, an ookla
@@ -167,7 +167,7 @@ in
     # cron, in utc
     schedule = "6 */2 * * *";
     # pinned; bump by hand. linuxserver's build of upstream's release
-    image = "lscr.io/linuxserver/speedtest-tracker:v1.15.3-ls189";
+    image = "lscr.io/linuxserver/speedtest-tracker:v1.19.0-ls192";
   };
 
   # modules/bookorbit.nix: the ebook library, read in place
@@ -176,7 +176,7 @@ in
     # from the web UI land in it as ak:lab
     dir = "${storageRoot}/Books";
     # pinned; bump by hand
-    image = "ghcr.io/bookorbit/bookorbit:3.13.0";
+    image = "ghcr.io/bookorbit/bookorbit:3.14.0";
   };
 
   # modules/audiobookshelf.nix: audiobooks and podcasts, read in place

@@ -550,15 +550,15 @@ let
   missing = lib.subtractLists (listed ++ [ "overview" ]) (lib.attrNames subdomains);
 
   # what /up/<key> asks; anything below 500 counts as up. nextcloud's port
-  # is only nginx's copy of its vhost, so the vhost itself is asked, over the
-  # name /etc/hosts gives it. matter's port is local only, so not in ports.
+  # is only nginx's copy of its vhost, so the vhost itself is asked, by
+  # Host and SNI on loopback. matter's port is local only, so not in ports.
   # soju answers anything with a 404, which is up; gamja is static files
   # beside soju's websocket, so soju is what can be down. pi-hole's ui is
   # under /admin/, where it sends you on to its login; / is a 404
   upstream =
     key:
     if key == "nextcloud" then
-      "https://${fqdn key}/status.php"
+      "https://127.0.0.1/status.php"
     else if key == "matter" then
       "http://127.0.0.1:${toString config.services.matter-server.port}/"
     else if key == "pihole" then
@@ -1124,6 +1124,12 @@ in
               ''
               + lib.optionalString (key == "nextcloud") ''
                 proxy_set_header Host ${fqdn key};
+                # not sent; gixy wants the inherited ones named
+                proxy_set_header X-Real-IP "";
+                proxy_set_header X-Forwarded-For "";
+                proxy_set_header X-Forwarded-Proto "";
+                proxy_set_header X-Forwarded-Host "";
+                proxy_set_header X-Forwarded-Server "";
                 proxy_ssl_server_name on;
                 proxy_ssl_name ${fqdn key};
               '';
